@@ -1,8 +1,6 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,4 +8,195 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+// Enums
+enum Role {
+  FARMER
+  BUYER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+// Models
+model User {
+  id                    String          @id @default(cuid())
+  name                  String?
+  email                 String          @unique
+  hashedPassword        String?
+  emailVerified         DateTime?
+  image                 String?
+  role                  Role            @default(BUYER)
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  
+  // Relations
+  farm                  Farm?
+  buyerOrders           Order[]         @relation("BuyerOrders")
+  reviews               Review[]
+  accounts              Account[]
+  sessions              Session[]
+  
+  @@map("users")
+}
+
+model Account {
+  id                 String  @id @default(cuid())
+  userId             String
+  type               String
+  provider           String
+  providerAccountId  String
+  refresh_token      String?  @db.Text
+  access_token       String?  @db.Text
+  expires_at         Int?
+  token_type         String?
+  scope              String?
+  id_token           String?  @db.Text
+  session_state      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@map("sessions")
+}
+
+model Farm {
+  id                String        @id @default(cuid())
+  userId            String        @unique
+  name              String
+  description       String        @db.Text
+  location          String
+  latitude          Float?
+  longitude         Float?
+  imageUrl          String?
+  isApproved        Boolean       @default(false)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  // Relations
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  products          Product[]
+  orders            Order[]       @relation("FarmerOrders")
+  
+  @@map("farms")
+}
+
+model Category {
+  id                String        @id @default(cuid())
+  name              String        @unique
+  slug              String        @unique
+  description       String?
+  icon              String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  // Relations
+  products          Product[]
+  
+  @@map("categories")
+}
+
+model Product {
+  id                String        @id @default(cuid())
+  farmId            String
+  categoryId        String
+  name              String
+  description       String        @db.Text
+  price             Float
+  unit              String        // kg, piece, liter, bunch, etc.
+  stock             Int
+  images            String[]      // JSON array of image URLs
+  isActive          Boolean       @default(true)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  // Relations
+  farm              Farm          @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  category          Category      @relation(fields: [categoryId], references: [id])
+  orderItems        OrderItem[]
+  reviews           Review[]
+  
+  @@index([farmId])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model Order {
+  id                String        @id @default(cuid())
+  buyerId           String
+  farmId            String
+  status            OrderStatus   @default(PENDING)
+  subtotal          Float
+  shippingCost      Float         @default(0)
+  total             Float
+  shippingAddress   String        @db.Text
+  shippingNotes     String?
+  trackingNumber    String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  deliveredAt       DateTime?
+  
+  // Relations
+  buyer             User          @relation("BuyerOrders", fields: [buyerId], references: [id], onDelete: Cascade)
+  farm              Farm          @relation("FarmerOrders", fields: [farmId], references: [id])
+  items             OrderItem[]
+  
+  @@index([buyerId])
+  @@index([farmId])
+  @@map("orders")
+}
+
+model OrderItem {
+  id                String        @id @default(cuid())
+  orderId           String
+  productId         String
+  quantity          Int
+  priceAtPurchase   Float         // Store price at time of purchase
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  // Relations
+  order             Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product           Product       @relation(fields: [productId], references: [id])
+  
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model Review {
+  id                String        @id @default(cuid())
+  productId         String
+  userId            String
+  rating            Int           // 1-5 stars
+  comment           String?       @db.Text
+  isVerifiedPurchase Boolean      @default(false)
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+  
+  // Relations
+  product           Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([productId, userId]) // One review per user per product
+  @@index([productId])
+  @@index([userId])
+  @@map("reviews")
 }
