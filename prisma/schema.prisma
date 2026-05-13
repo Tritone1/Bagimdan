@@ -132,6 +132,7 @@ model Product {
   category          Category      @relation(fields: [categoryId], references: [id])
   orderItems        OrderItem[]
   reviews           Review[]
+  cartItems         CartItem[]
   
   @@index([farmId])
   @@index([categoryId])
@@ -199,4 +200,20 @@ model Review {
   @@index([productId])
   @@index([userId])
   @@map("reviews")
+}
+
+model CartItem {
+  id                String        @id @default(cuid())
+  sessionId         String        // Guest cart session identifier
+  productId         String
+  quantity          Int
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  // Relations
+  product           Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([productId])
+  @@map("cart_items")
 }
