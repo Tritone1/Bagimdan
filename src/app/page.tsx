@@ -1,65 +1,78 @@
-import Image from "next/image";
+import Link from "next/link";
+import Navbar from "@/components/shared/Navbar";
+import Footer from "@/components/shared/Footer";
+import { Button } from "@/components/ui/button";
 
-export default function Home() {
+const features = [
+  { icon: "🌱", title: "Locally Sourced", description: "Fresh produce grown by verified local farmers in your region." },
+  { icon: "🚜", title: "Direct from Farm", description: "No middlemen — buy directly and support the farming community." },
+  { icon: "🔒", title: "Secure Payments", description: "Powered by Stripe for safe, reliable checkout every time." },
+  { icon: "📦", title: "Track Your Order", description: "Get real-time updates from farm to your front door." },
+];
+
+export default function HomePage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+    <>
+      <Navbar />
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-green-50 to-emerald-100 py-24 px-4 sm:px-6">
+          <div className="mx-auto max-w-4xl text-center space-y-6">
+            <span className="inline-block rounded-full bg-green-100 px-4 py-1 text-sm font-medium text-green-700 ring-1 ring-green-200">
+              Farm-to-table marketplace
+            </span>
+            <h1 className="text-4xl font-extrabold tracking-tight sm:text-6xl text-gray-900">
+              Fresh from the farm,<br />
+              <span className="text-green-600">right to your door.</span>
+            </h1>
+            <p className="mx-auto max-w-xl text-lg text-gray-600">
+              Bagimdan connects you with local farmers. Buy seasonal, organic produce with just a few clicks.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center pt-2">
+              <Link href="/marketplace">
+                <Button size="lg" className="w-full sm:w-auto">Shop Now</Button>
+              </Link>
+              <Link href="/register">
+                <Button size="lg" variant="outline" className="w-full sm:w-auto">Sell Your Produce</Button>
+              </Link>
+            </div>
+          </div>
+
+          {/* Decorative circles */}
+          <div className="pointer-events-none absolute -top-24 -right-24 size-96 rounded-full bg-green-200/30 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-24 -left-24 size-96 rounded-full bg-emerald-200/30 blur-3xl" />
+        </section>
+
+        {/* Features */}
+        <section className="py-20 px-4 sm:px-6 bg-white">
+          <div className="mx-auto max-w-5xl">
+            <h2 className="text-center text-2xl font-bold mb-12">Why Bagimdan?</h2>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+              {features.map((f) => (
+                <div key={f.title} className="rounded-xl border border-border p-5 space-y-3">
+                  <span className="text-3xl">{f.icon}</span>
+                  <h3 className="font-semibold">{f.title}</h3>
+                  <p className="text-sm text-muted-foreground">{f.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* CTA */}
+        <section className="py-20 px-4 sm:px-6 bg-green-600">
+          <div className="mx-auto max-w-2xl text-center space-y-5">
+            <h2 className="text-3xl font-bold text-white">Ready to start shopping?</h2>
+            <p className="text-green-100">Join thousands of customers who support local farmers every week.</p>
+            <Link href="/marketplace">
+              <Button size="lg" variant="secondary" className="mt-2">
+                Browse Products
+              </Button>
+            </Link>
+          </div>
+        </section>
       </main>
-    </div>
+      <Footer />
+    </>
   );
 }
