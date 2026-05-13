@@ -1,36 +1,239 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🌾 Bagimdan - Farm to Table E-Commerce Platform
 
-## Getting Started
+A modern farmer-to-buyer e-commerce platform built with Next.js, TypeScript, PostgreSQL, and Stripe payments.
 
-First, run the development server:
+## 📋 Table of Contents
+- [Project Setup](#project-setup)
+- [Folder Structure](#folder-structure)
+- [Environment Variables](#environment-variables)
+- [Development](#development)
+- [Database](#database)
 
+---
+
+## 🚀 Project Setup
+
+### Prerequisites
+- Node.js 18+ and npm
+- PostgreSQL database (Supabase recommended)
+- Git
+
+### Installation
+
+1. **Clone the repository:**
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/Tritone1/Bagimdan.git
+cd Bagimdan
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. **Install dependencies:**
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. **Setup environment variables:**
+```bash
+# Copy example to .env
+cp .env.example .env
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+# Edit .env with your credentials
+nano .env
+```
 
-## Learn More
+4. **Setup database:**
+```bash
+# Create tables and run migrations
+npm run db:migrate
 
-To learn more about Next.js, take a look at the following resources:
+# (Optional) Seed sample data
+npm run db:seed
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+5. **Start development server:**
+```bash
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## 📁 Folder Structure
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+src/
+├── app/
+│   ├── (auth)/              # Authentication routes
+│   │   ├── login/           # Login page
+│   │   └── register/        # Registration (choose role)
+│   │
+│   ├── (buyer)/             # Buyer features
+│   │   ├── marketplace/     # Browse products
+│   │   ├── product/[id]/    # Product details
+│   │   ├── cart/            # Shopping cart
+│   │   ├── checkout/        # Payment checkout
+│   │   └── orders/          # Order history
+│   │
+│   ├── (farmer)/            # Farmer features
+│   │   ├── dashboard/       # Analytics & overview
+│   │   ├── products/        # Manage products
+│   │   ├── orders/          # Manage orders
+│   │   └── profile/         # Farm profile
+│   │
+│   ├── (admin)/             # Admin features
+│   │   ├── dashboard/       # Admin dashboard
+│   │   ├── categories/      # Manage categories
+│   │   └── farmers/         # Manage farmers
+│   │
+│   ├── api/                 # API routes
+│   │   ├── auth/            # NextAuth routes
+│   │   ├── admin/           # Admin endpoints
+│   │   ├── farmer/          # Farmer endpoints
+│   │   ├── products/        # Product endpoints
+│   │   ├── checkout/        # Checkout flow
+│   │   └── webhooks/        # Stripe webhooks
+│   │
+│   ├── layout.tsx           # Root layout
+│   ├── page.tsx             # Home page
+│   └── globals.css          # Global styles
+│
+├── components/
+│   ├── ui/                  # shadcn/ui components
+│   │   └── button.tsx
+│   ├── shared/              # Shared components
+│   │   ├── Navbar.tsx
+│   │   ├── Footer.tsx
+│   │   ├── ProductCard.tsx
+│   │   └── ImageUpload.tsx
+│   ├── farmer/              # Farmer-specific components
+│   │   ├── FarmerDashboard.tsx
+│   │   ├── ProductForm.tsx
+│   │   └── StatsCard.tsx
+│   └── buyer/               # Buyer-specific components
+│       ├── CartDrawer.tsx
+│       ├── CheckoutForm.tsx
+│       └── ReviewForm.tsx
+│
+├── lib/                     # Utility functions & configs
+│   ├── prisma.ts           # Prisma client singleton
+│   ├── auth.ts             # NextAuth configuration
+│   ├── cloudinary.ts       # Image upload helper
+│   ├── stripe.ts           # Stripe client
+│   ├── email.ts            # Email service (Resend)
+│   └── utils.ts            # General utilities
+│
+├── types/
+│   └── index.ts            # Shared TypeScript types
+│
+├── hooks/                  # Custom React hooks
+├── middleware.ts           # Next.js middleware
+└── generated/
+    └── prisma/            # Auto-generated Prisma types
+
+prisma/
+├── schema.prisma          # Database schema
+├── seed.ts               # Seed script
+└── migrations/           # Database migrations
+```
+
+---
+
+## 🔐 Environment Variables
+
+Create a `.env` file in the root directory with the following variables:
+
+### Database
+```env
+DATABASE_URL="postgresql://user:password@host:5432/bagimdan?schema=public"
+```
+
+### Authentication (NextAuth)
+```env
+NEXTAUTH_SECRET="your-secret-here"  # Generate with: openssl rand -base64 32
+NEXTAUTH_URL="http://localhost:3000"  # Change to your production URL
+```
+
+### Image Storage (Cloudinary)
+```env
+CLOUDINARY_CLOUD_NAME="your-cloud-name"
+CLOUDINARY_API_KEY="your-api-key"
+CLOUDINARY_API_SECRET="your-api-secret"
+```
+
+### Payments (Stripe)
+```env
+STRIPE_SECRET_KEY="sk_test_..."
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
+STRIPE_WEBHOOK_SECRET="whsec_..."
+```
+
+### Email (Resend)
+```env
+RESEND_API_KEY="re_..."
+```
+
+**⚠️ Security Note:** Never commit `.env` to version control. Use `.env.example` to document required variables.
+
+---
+
+## 🛠️ Development
+
+### Available Scripts
+
+```bash
+# Start development server
+npm run dev
+
+# Build for production
+npm build
+npm start
+
+# Lint code
+npm run lint
+
+# Database management
+npm run db:migrate      # Create migration
+npm run db:push        # Sync schema to DB
+npm run db:seed        # Populate with sample data
+npm run db:studio      # Open Prisma Studio GUI
+```
+
+### Tech Stack
+
+- **Frontend:** React 19, Next.js 16, TypeScript, TailwindCSS
+- **Backend:** Next.js API Routes, NextAuth.js
+- **Database:** PostgreSQL, Prisma ORM
+- **Payments:** Stripe
+- **Images:** Cloudinary
+- **Email:** Resend
+- **UI Components:** shadcn/ui
+
+---
+
+## 🗄️ Database
+
+### Setup Instructions
+See [DATABASE_SETUP.md](./DATABASE_SETUP.md) for detailed database setup guide.
+
+### Test Credentials (after seeding)
+| Role   | Email              | Password    |
+|--------|-------------------|-------------|
+| Admin  | admin@bagimdan.com | admin123    |
+| Farmer | john@farm.com      | farmer123   |
+| Buyer  | jane@buyer.com     | buyer123    |
+
+---
+
+## 📚 Learn More
+
+- [Next.js Documentation](https://nextjs.org/docs)
+- [Prisma Documentation](https://www.prisma.io/docs)
+- [NextAuth.js](https://next-auth.js.org)
+- [Stripe Documentation](https://stripe.com/docs)
+- [TailwindCSS](https://tailwindcss.com)
+
+---
+
+## 📝 License
+
+This project is private and proprietary to Bagimdan.
