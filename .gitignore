@@ -1,81 +1,108 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# Dependencies (keep package-lock.json files committed)
+node_modules/
+**/node_modules/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# Environment variables and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!.env.*.example
+!**/.env.example
+!**/.env.*.example
 
-# testing
-/coverage
-/.test-results
-
-# next.js
-/.next/
-/out/
-/.turbo/
-
-# production
-/build
-/dist
-
-# misc
-.DS_Store
+# Private keys, certificates, and credentials
 *.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.credentials.json
+service-account*.json
+
+# Next.js, React, and Node build output
+.next/
+.next-dev/
+**/.next/
+**/.next-dev/
+out/
+**/out/
+dist/
+**/dist/
+build/
+**/build/
+.vercel/
+**/.vercel/
+
+# Test and tooling output
+coverage/
+**/coverage/
+.nyc_output/
+**/.nyc_output/
+.cache/
+**/.cache/
+.parcel-cache/
+**/.parcel-cache/
+*.tsbuildinfo
+
+# Logs and runtime files
+*.log
+logs/
+**/logs/
+*.pid
+*.pid.lock
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# User-uploaded/runtime media (retain placeholder files)
+uploads/*
+**/uploads/*
+!uploads/.gitkeep
+!**/uploads/.gitkeep
+
+# Local databases, backups, and dumps
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.dump
+*.backup
+*.bak
+
+# Temporary files
+tmp/
+temp/
+**/tmp/
+**/temp/
+*.tmp
 *.swp
 *.swo
 *~
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
-lerna-debug.log*
+# Package-manager caches
+.npm/
+.yarn/
+.pnpm-store/
 
-# env files (can opt-in for committing if needed)
-.env*
-!.env.example
-
-# vercel
-.vercel
-
-# typescript
-*.tsbuildinfo
-next-env.d.ts
-
-/src/generated/prisma
-
-# IDE
-.vscode/
+# IDE/editor settings
 .idea/
-*.swp
-*.swo
-*.sublime-project
-*.sublime-workspace
+.vscode/
+*.code-workspace
 
-# OS
+# Local documentation and notes (keep repository landing pages)
+*.md
+!README.md
+!**/README.md
+
+# Operating-system files
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-
-# Database
-prisma/migrations/
-*.sqlite
-*.db
-
-# Temporary files
-*.tmp
-*.temp
-.cache/
-
-# NestJS
-dist/
-
+.AppleDouble
+.LSOverride
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/

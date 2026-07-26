@@ -1,239 +1,470 @@
-# 🌾 Bagimdan - Farm to Table E-Commerce Platform
+# 🌾 Bagimdan - Azerbaijan Farmers Marketplace
 
-A modern farmer-to-buyer e-commerce platform built with Next.js, TypeScript, PostgreSQL, and Stripe payments.
+**Connect farmers directly with buyers. No middlemen, fair prices, fresh produce.**
 
-## 📋 Table of Contents
-- [Project Setup](#project-setup)
-- [Folder Structure](#folder-structure)
-- [Environment Variables](#environment-variables)
-- [Development](#development)
-- [Database](#database)
+![Status](https://img.shields.io/badge/status-production--ready-brightgreen)
+![License](https://img.shields.io/badge/license-MIT-blue)
+![Platform](https://img.shields.io/badge/platform-Docker-blue)
 
 ---
 
-## 🚀 Project Setup
+## 📋 Quick Links
 
-### Prerequisites
-- Node.js 18+ and npm
-- PostgreSQL database (Supabase recommended)
-- Git
+- 🚀 **Quick Start**: [QUICKSTART.md](QUICKSTART.md) - Get running in 3 minutes
+- 🔧 **Setup Guide**: [SETUP.md](SETUP.md) - Detailed setup for all options
+- 🐳 **Docker Info**: [DOCKER.md](DOCKER.md) - Complete Docker documentation
+- 📦 **Deployment**: [DEPLOYMENT.md](DEPLOYMENT.md) - Deploy to Railway
 
-### Installation
+---
 
-1. **Clone the repository:**
+## ⚡ TL;DR - Start Now
+
 ```bash
-git clone https://github.com/Tritone1/Bagimdan.git
+# Install Docker first: https://www.docker.com/get-started
+
 cd Bagimdan
+docker-compose up -d
+
+# Wait 1 minute, then open:
+# Frontend:  http://localhost:3000
+# Backend:   http://localhost:5000
+# Database:  http://localhost:5050
 ```
 
-2. **Install dependencies:**
+Test account: `farmer@bagimdan.az` / `Farmer@bagimdan1`
+
+See [QUICKSTART.md](QUICKSTART.md) for more details.
+
+---
+
+## 🎯 Features
+
+### For Farmers
+- 👤 Farm profile creation & management
+- 📦 Product listings with pricing & inventory
+- 📊 Analytics dashboard
+- 💰 Direct payments (no commission)
+- ⭐ Farmer ratings & reviews
+- 📍 Farm location & pickup details
+
+### For Buyers
+- 🔍 Product discovery & search
+- 🛒 Shopping cart & checkout
+- 💳 Secure Stripe payments
+- ❤️ Wishlist
+- 📦 Order tracking
+- 🔔 Notifications
+- ⭐ Product reviews
+
+### Platform Features
+- 🌐 Bilingual: English & Azerbaijani
+- 🤖 AI-powered chat assistant
+- 📧 Email notifications
+- 💾 Database backups
+- 🔐 Secure authentication (JWT)
+- 📊 Admin & farmer dashboards
+- 🛡️ CORS & security headers
+- ⚡ Rate limiting
+
+---
+
+## 💻 Tech Stack
+
+| Layer | Technology |
+|-------|-----------|
+| **Frontend** | React 19 / Next.js 14 + TypeScript + Tailwind CSS |
+| **Backend** | Node.js + Express.js + PostgreSQL 17 |
+| **Database** | PostgreSQL (Local or Cloud) |
+| **Payment** | Stripe API |
+| **AI** | Google Gemini |
+| **Deployment** | Docker + Railway + Vercel |
+| **CI/CD** | GitHub Actions |
+
+---
+
+## 📁 Project Structure
+
+```
+Bagimdan/
+├── frontend-nextjs/              # React/Next.js web app
+│   ├── app/                      # App router pages
+│   ├── components/               # Reusable components
+│   ├── context/                  # State management
+│   └── lib/                      # Utilities
+├── backend/                      # Express.js API
+│   ├── routes/                   # API endpoints
+│   ├── config/                   # Database connection
+│   ├── middleware/               # Auth, file upload
+│   └── public/uploads/           # Uploaded files
+├── database/                     # PostgreSQL scripts
+│   ├── schema.sql               # Table definitions
+│   ├── seed.js                  # Sample data
+│   └── migrate.js               # Migrations
+├── .github/workflows/            # GitHub Actions CI/CD
+├── docker-compose.yml            # Multi-service orchestration
+├── QUICKSTART.md                 # 3-minute quick start
+├── SETUP.md                      # Detailed setup guide
+├── DEPLOYMENT.md                 # Production deployment
+└── DOCKER.md                     # Docker documentation
+```
+
+---
+
+## 🚀 Getting Started
+
+### Option 1: Docker (Recommended)
+Fastest way to run everything:
+
 ```bash
+docker-compose up -d
+```
+
+See [QUICKSTART.md](QUICKSTART.md)
+
+### Option 2: Local Node + PostgreSQL
+Manual setup for development:
+
+```bash
+# Backend
+cd backend
 npm install
-```
+npm run dev
 
-3. **Setup environment variables:**
-```bash
-# Copy example to .env
-cp .env.example .env
-
-# Edit .env with your credentials
-nano .env
-```
-
-4. **Setup database:**
-```bash
-# Create tables and run migrations
-npm run db:migrate
-
-# (Optional) Seed sample data
-npm run db:seed
-```
-
-5. **Start development server:**
-```bash
+# Frontend (new terminal)
+cd frontend-nextjs
+npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+See [SETUP.md](SETUP.md) for complete instructions
+
+### Option 3: Production Deployment
+Deploy to Railway cloud:
+
+See [DEPLOYMENT.md](DEPLOYMENT.md)
 
 ---
 
-## 📁 Folder Structure
+## 🧪 Default Test Accounts
 
-```
-src/
-├── app/
-│   ├── (auth)/              # Authentication routes
-│   │   ├── login/           # Login page
-│   │   └── register/        # Registration (choose role)
-│   │
-│   ├── (buyer)/             # Buyer features
-│   │   ├── marketplace/     # Browse products
-│   │   ├── product/[id]/    # Product details
-│   │   ├── cart/            # Shopping cart
-│   │   ├── checkout/        # Payment checkout
-│   │   └── orders/          # Order history
-│   │
-│   ├── (farmer)/            # Farmer features
-│   │   ├── dashboard/       # Analytics & overview
-│   │   ├── products/        # Manage products
-│   │   ├── orders/          # Manage orders
-│   │   └── profile/         # Farm profile
-│   │
-│   ├── (admin)/             # Admin features
-│   │   ├── dashboard/       # Admin dashboard
-│   │   ├── categories/      # Manage categories
-│   │   └── farmers/         # Manage farmers
-│   │
-│   ├── api/                 # API routes
-│   │   ├── auth/            # NextAuth routes
-│   │   ├── admin/           # Admin endpoints
-│   │   ├── farmer/          # Farmer endpoints
-│   │   ├── products/        # Product endpoints
-│   │   ├── checkout/        # Checkout flow
-│   │   └── webhooks/        # Stripe webhooks
-│   │
-│   ├── layout.tsx           # Root layout
-│   ├── page.tsx             # Home page
-│   └── globals.css          # Global styles
-│
-├── components/
-│   ├── ui/                  # shadcn/ui components
-│   │   └── button.tsx
-│   ├── shared/              # Shared components
-│   │   ├── Navbar.tsx
-│   │   ├── Footer.tsx
-│   │   ├── ProductCard.tsx
-│   │   └── ImageUpload.tsx
-│   ├── farmer/              # Farmer-specific components
-│   │   ├── FarmerDashboard.tsx
-│   │   ├── ProductForm.tsx
-│   │   └── StatsCard.tsx
-│   └── buyer/               # Buyer-specific components
-│       ├── CartDrawer.tsx
-│       ├── CheckoutForm.tsx
-│       └── ReviewForm.tsx
-│
-├── lib/                     # Utility functions & configs
-│   ├── prisma.ts           # Prisma client singleton
-│   ├── auth.ts             # NextAuth configuration
-│   ├── cloudinary.ts       # Image upload helper
-│   ├── stripe.ts           # Stripe client
-│   ├── email.ts            # Email service (Resend)
-│   └── utils.ts            # General utilities
-│
-├── types/
-│   └── index.ts            # Shared TypeScript types
-│
-├── hooks/                  # Custom React hooks
-├── middleware.ts           # Next.js middleware
-└── generated/
-    └── prisma/            # Auto-generated Prisma types
+After running `docker-compose up -d`, login with:
 
-prisma/
-├── schema.prisma          # Database schema
-├── seed.ts               # Seed script
-└── migrations/           # Database migrations
-```
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@bagimdan.az | Admin@bagimdan1 |
+| Farmer | farmer@bagimdan.az | Farmer@bagimdan1 |
+| Buyer | buyer@bagimdan.az | Buyer@bagimdan1 |
 
 ---
 
-## 🔐 Environment Variables
+## 📊 Database Tables
 
-Create a `.env` file in the root directory with the following variables:
+- **users** - User accounts (farmers, buyers, admins)
+- **farmer_profiles** - Extended farmer information
+- **products** - Product listings
+- **categories** - Product categories
+- **product_reviews** - Ratings & reviews
+- **orders** - Purchase orders
+- **cart** - Shopping carts
+- **wishlist** - Saved products
+- **notifications** - User notifications
+- **subscriptions** - Farm box subscriptions
+- And more...
 
-### Database
-```env
-DATABASE_URL="postgresql://user:password@host:5432/bagimdan?schema=public"
-```
-
-### Authentication (NextAuth)
-```env
-NEXTAUTH_SECRET="your-secret-here"  # Generate with: openssl rand -base64 32
-NEXTAUTH_URL="http://localhost:3000"  # Change to your production URL
-```
-
-### Image Storage (Cloudinary)
-```env
-CLOUDINARY_CLOUD_NAME="your-cloud-name"
-CLOUDINARY_API_KEY="your-api-key"
-CLOUDINARY_API_SECRET="your-api-secret"
-```
-
-### Payments (Stripe)
-```env
-STRIPE_SECRET_KEY="sk_test_..."
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="pk_test_..."
-STRIPE_WEBHOOK_SECRET="whsec_..."
-```
-
-### Email (Resend)
-```env
-RESEND_API_KEY="re_..."
-```
-
-**⚠️ Security Note:** Never commit `.env` to version control. Use `.env.example` to document required variables.
+See `database/schema.sql` for full schema.
 
 ---
 
-## 🛠️ Development
+## 🔌 API Endpoints
 
-### Available Scripts
+Base URL: `http://localhost:5000`
+
+### Health Check
+```bash
+GET /health
+```
+
+### Authentication
+```bash
+POST /api/auth/register
+POST /api/auth/login
+POST /api/auth/refresh
+POST /api/auth/logout
+```
+
+### Products
+```bash
+GET /api/products
+GET /api/products/:id
+POST /api/products (farmer)
+PUT /api/products/:id (farmer)
+```
+
+### Orders
+```bash
+POST /api/orders
+GET /api/orders
+GET /api/orders/:id
+```
+
+### Farmers
+```bash
+GET /api/farmer/profile
+PUT /api/farmer/profile
+GET /api/farmer/products
+GET /api/farmer/orders
+GET /api/farmer/analytics
+```
+
+See `backend/routes/` for all endpoints.
+
+---
+
+## 🐳 Docker Commands
 
 ```bash
-# Start development server
-npm run dev
+# Start all services
+docker-compose up -d
 
-# Build for production
-npm build
-npm start
+# View logs
+docker-compose logs -f
 
-# Lint code
-npm run lint
+# Stop services
+docker-compose down
 
-# Database management
-npm run db:migrate      # Create migration
-npm run db:push        # Sync schema to DB
-npm run db:seed        # Populate with sample data
-npm run db:studio      # Open Prisma Studio GUI
+# Stop and remove all data
+docker-compose down -v
+
+# Rebuild images
+docker-compose build --no-cache
+
+# View running services
+docker-compose ps
 ```
 
-### Tech Stack
-
-- **Frontend:** React 19, Next.js 16, TypeScript, TailwindCSS
-- **Backend:** Next.js API Routes, NextAuth.js
-- **Database:** PostgreSQL, Prisma ORM
-- **Payments:** Stripe
-- **Images:** Cloudinary
-- **Email:** Resend
-- **UI Components:** shadcn/ui
+Full Docker guide: [DOCKER.md](DOCKER.md)
 
 ---
 
-## 🗄️ Database
+## 🔧 Development
 
-### Setup Instructions
-See [DATABASE_SETUP.md](./DATABASE_SETUP.md) for detailed database setup guide.
+### Backend Development
+```bash
+cd backend
+npm install
+npm run dev
+```
+- Hot reload with nodemon
+- Runs on http://localhost:5000
+- Database: PostgreSQL
 
-### Test Credentials (after seeding)
-| Role   | Email              | Password    |
-|--------|-------------------|-------------|
-| Admin  | admin@bagimdan.com | admin123    |
-| Farmer | john@farm.com      | farmer123   |
-| Buyer  | jane@buyer.com     | buyer123    |
+### Frontend Development
+```bash
+cd frontend-nextjs
+npm install
+npm run dev
+```
+- Hot reload with Next.js
+- Runs on http://localhost:3000
+- API calls to http://localhost:5000
+
+### Build Production
+```bash
+# Backend
+cd backend
+npm run build
+
+# Frontend
+cd frontend-nextjs
+npm run build
+```
 
 ---
 
-## 📚 Learn More
+## 🚀 Deployment
 
-- [Next.js Documentation](https://nextjs.org/docs)
-- [Prisma Documentation](https://www.prisma.io/docs)
-- [NextAuth.js](https://next-auth.js.org)
-- [Stripe Documentation](https://stripe.com/docs)
-- [TailwindCSS](https://tailwindcss.com)
+### Quick Deploy to Railway
+```bash
+npm install -g @railway/cli
+railway login
+railway init
+railway deploy
+```
+
+Full deployment guide: [DEPLOYMENT.md](DEPLOYMENT.md)
+
+### Environment Variables
+Copy `.env.example` to `.env` and fill in:
+- Database URL
+- JWT secrets
+- Stripe keys
+- Email credentials
+- Google Gemini API key
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for production values.
+
+---
+
+## 🧪 Testing
+
+### API Testing
+```bash
+# Health check
+curl http://localhost:5000/health
+
+# Get categories
+curl http://localhost:5000/api/categories
+
+# Get products
+curl http://localhost:5000/api/products
+```
+
+### Frontend Testing
+- Open http://localhost:3000
+- Try language toggle (EN/AZ)
+- Browse products
+- Test search
+- Check farmer profiles
+
+---
+
+## 📈 Performance
+
+- **Frontend**: Next.js optimizations, ISR, Image optimization
+- **Backend**: Connection pooling, rate limiting, compression
+- **Database**: Indexes on foreign keys, pagination
+- **Caching**: Browser caching, API response headers
+
+---
+
+## 🔐 Security
+
+- ✅ JWT authentication
+- ✅ Password hashing (bcrypt)
+- ✅ CORS protection
+- ✅ Rate limiting
+- ✅ Helmet.js security headers
+- ✅ Input validation & sanitization
+- ✅ SQL injection prevention (parameterized queries)
+- ✅ HTTPS in production
+
+---
+
+## 📞 Support
+
+### Documentation
+- [QUICKSTART.md](QUICKSTART.md) - Quick start guide
+- [SETUP.md](SETUP.md) - Detailed setup instructions
+- [DOCKER.md](DOCKER.md) - Docker documentation
+- [DEPLOYMENT.md](DEPLOYMENT.md) - Production deployment
+
+### Need Help?
+1. Check relevant documentation file above
+2. Check logs: `docker-compose logs -f`
+3. Review error messages carefully
+4. Check troubleshooting sections in docs
 
 ---
 
 ## 📝 License
 
-This project is private and proprietary to Bagimdan.
+This project is licensed under the MIT License.
+
+---
+
+## 🌾 About
+
+Bagimdan ("From My Garden" in Azerbaijani) is a farmers marketplace connecting local farmers directly with buyers, eliminating middlemen and ensuring fair prices for fresh produce across Azerbaijan.
+
+---
+
+## 🎯 Roadmap
+
+- ✅ Core marketplace features
+- ✅ Payment processing
+- ✅ Order management
+- ✅ Admin dashboard
+- 📅 Mobile app (React Native)
+- 📅 Video calls (farmer-buyer)
+- 📅 Supply chain tracking
+- 📅 Organic certification verification
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Commit changes
+4. Push to branch
+5. Open a Pull Request
+
+---
+
+**Status: Production Ready** ✅
+
+Start building with Bagimdan today! 🚀
+
+See [QUICKSTART.md](QUICKSTART.md) to get started in 3 minutes.
+
+### Environment Variables
+
+**Backend** — copy `backend/.env.example` to `backend/.env` and fill in values.
+
+**Frontend** — copy `frontend-nextjs/.env.local.example` to `frontend-nextjs/.env.local` and fill in values.
+
+### Database Setup
+
+```bash
+# Run schema migration
+cd database
+node migrate.js
+
+# Seed sample data
+node seed.js
+```
+
+### Running Locally
+
+```bash
+# Terminal 1 — Backend
+cd backend
+npm run dev
+
+# Terminal 2 — Frontend
+cd frontend-nextjs
+npm run dev
+```
+
+- Backend: http://localhost:5000
+- Frontend: http://localhost:3000
+
+## Deployment
+
+### Railway (Backend + Database)
+1. Create a Railway project
+2. Add PostgreSQL plugin
+3. Deploy the `backend/` folder
+4. Set environment variables in Railway dashboard
+5. Run the schema migration
+
+### Vercel (Frontend)
+1. Connect GitHub repo to Vercel
+2. Set root directory to `frontend-nextjs/`
+3. Set environment variables in Vercel dashboard
+4. Deploy
+
+## Project Structure
+
+```
+Bagimdan/
+├── backend/           # Express.js API
+├── database/          # SQL schema, migrations, seeds
+├── frontend-nextjs/   # Next.js application
+└── docker-compose.yml # Local development
+```
+
+## License
+
+MIT

@@ -1,0 +1,66 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: bagimdan_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Setup Node.js
+      uses: actions/setup-node@v3
+      with:
+        node-version: '20'
+        cache: 'npm'
+    
+    - name: Install Backend Dependencies
+      run: cd backend && npm install
+    
+    - name: Install Frontend Dependencies
+      run: cd frontend-nextjs && npm install
+    
+    - name: Run Backend Linter
+      run: cd backend && npm run lint --if-present
+    
+    - name: Build Frontend
+      run: cd frontend-nextjs && npm run build
+    
+    - name: Run Tests
+      run: npm test --if-present
+      env:
+        DATABASE_URL: postgresql://postgres:postgres@localhost:5432/bagimdan_test
+        NODE_ENV: test
+
+  deploy-railway:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Deploy to Railway
+      uses: railway-app/deploy-action@v1
+      env:
+        RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}

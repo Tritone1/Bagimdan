@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-labelledby="title">
+  <title id="title">Fresh market vegetables</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e9e1b8"/>
+      <stop offset="1" stop-color="#b9cc82"/>
+    </linearGradient>
+  </defs>
+  <rect width="480" height="360" fill="url(#bg)"/>
+  <path d="M0 250Q120 215 240 250T480 240V360H0Z" fill="#3d713f"/>
+  <rect x="62" y="222" width="356" height="112" rx="14" fill="#b97a42"/>
+  <path d="M80 250h320M80 290h320" stroke="#e0b477" stroke-width="8"/>
+  <g stroke="#315d37" stroke-width="9" stroke-linecap="round">
+    <path d="M150 225l-12-52M150 225l18-50M150 225l5-62"/>
+    <path d="M325 225l-10-55M325 225l22-49M325 225l8-64"/>
+  </g>
+  <g>
+    <ellipse cx="150" cy="230" rx="38" ry="54" fill="#e2772d"/>
+    <ellipse cx="239" cy="240" rx="48" ry="40" fill="#c83b2f"/>
+    <ellipse cx="326" cy="230" rx="38" ry="54" fill="#d59a28"/>
+    <path d="M217 207q22-30 44 0" fill="#315d37"/>
+  </g>
+</svg>

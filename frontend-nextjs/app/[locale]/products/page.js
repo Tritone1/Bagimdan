@@ -1,0 +1,200 @@
+'use client';
+import { useState, useEffect, useCallback } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useSearchParams, useRouter } from 'next/navigation';
+import { products as productsApi, categories as categoriesApi } from '../../../lib/api';
+import ProductCard from '../../../components/ProductCard';
+import ComparisonSelector from '../../../components/ComparisonSelector';
+import { Filter, X, ChevronDown } from 'lucide-react';
+
+export default function ProductsPage() {
+  const locale = useLocale();
+  const t = useTranslations('products');
+  const tc = useTranslations('common');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [productList, setProductList] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pagination, setPagination] = useState({ total: 0, pages: 1 });
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  const [filters, setFilters] = useState({
+    category: searchParams.get('category') || '',
+    min_price: searchParams.get('min_price') || '',
+    max_price: searchParams.get('max_price') || '',
+    is_organic: searchParams.get('is_organic') || '',
+    is_seasonal: searchParams.get('is_seasonal') || '',
+    sort: searchParams.get('sort') || 'created_at',
+    order: searchParams.get('order') || 'DESC',
+    page: parseInt(searchParams.get('page') || '1'),
+  });
+
+  useEffect(() => {
+    categoriesApi.list().then(r => setCategories(r.data)).catch(() => {});
+  }, []);
+
+  const fetchProducts = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = Object.fromEntries(
+        Object.entries(filters).filter(([, v]) => v !== '' && v !== null)
+      );
+      const { data } = await productsApi.list(params);
+      setProductList(data.products);
+      setPagination(data.pagination);
+    } catch {
+      setProductList([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [filters]);
+
+  useEffect(() => { fetchProducts(); }, [fetchProducts]);
+
+  const setFilter = (key, value) => {
+    setFilters(prev => ({ ...prev, [key]: value, page: 1 }));
+  };
+
+  const clearFilters = () => {
+    setFilters({ category: '', min_price: '', max_price: '', is_organic: '', is_seasonal: '', sort: 'created_at', order: 'DESC', page: 1 });
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <h1 className="text-2xl font-bold text-gray-900">{t('title')} <span className="text-gray-400 text-lg font-normal">({pagination.total})</span></h1>
+
+        <div className="flex items-center gap-3">
+          {/* Sort */}
+          <select
+            value={`${filters.sort}-${filters.order}`}
+            onChange={e => {
+              const [sort, order] = e.target.value.split('-');
+              setFilters(prev => ({ ...prev, sort, order, page: 1 }));
+            }}
+            className="input text-sm py-2 w-auto"
+          >
+            <option value="created_at-DESC">{t('sortRelevance')}</option>
+            <option value="price-ASC">{t('sortPriceAsc')}</option>
+            <option value="price-DESC">{t('sortPriceDesc')}</option>
+            <option value="rating-DESC">{t('sortRating')}</option>
+          </select>
+
+          {/* Filter toggle */}
+          <button onClick={() => setFiltersOpen(v => !v)} className="btn-outline text-sm py-2 flex items-center gap-1">
+            <Filter className="w-4 h-4" />
+            {t('filter')}
+          </button>
+        </div>
+      </div>
+
+      {/* Filters panel */}
+      {filtersOpen && (
+        <div className="card p-5 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold">Filters</h3>
+            <button onClick={clearFilters} className="text-sm text-gray-500 hover:text-red-500 flex items-center gap-1">
+              <X className="w-3.5 h-3.5" /> Clear all
+            </button>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            {/* Category */}
+            <div>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">Category</label>
+              <select value={filters.category} onChange={e => setFilter('category', e.target.value)} className="input text-sm py-2">
+                <option value="">All Categories</option>
+                {categories.map(c => (
+                  <option key={c.id} value={c.slug}>{locale === 'az' && c.name_az ? c.name_az : c.name}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Price range */}
+            <div>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">Min Price (₼)</label>
+              <input type="number" value={filters.min_price} onChange={e => setFilter('min_price', e.target.value)} className="input text-sm py-2" placeholder="0" />
+            </div>
+            <div>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">Max Price (₼)</label>
+              <input type="number" value={filters.max_price} onChange={e => setFilter('max_price', e.target.value)} className="input text-sm py-2" placeholder="1000" />
+            </div>
+
+            {/* Organic & Seasonal */}
+            <div className="flex flex-col gap-2 justify-end pb-1">
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={filters.is_organic === 'true'} onChange={e => setFilter('is_organic', e.target.checked ? 'true' : '')} className="rounded text-primary-600" />
+                {t('organic')} only
+              </label>
+              <label className="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" checked={filters.is_seasonal === 'true'} onChange={e => setFilter('is_seasonal', e.target.checked ? 'true' : '')} className="rounded text-primary-600" />
+                {t('seasonal')} only
+              </label>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Category chips */}
+      <div className="flex gap-2 flex-wrap mb-6">
+        <button
+          onClick={() => setFilter('category', '')}
+          className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${!filters.category ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+        >
+          {tc('all')}
+        </button>
+        {categories.map(c => (
+          <button
+            key={c.id}
+            onClick={() => setFilter('category', c.slug)}
+            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1 ${filters.category === c.slug ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+          >
+            {c.icon} {locale === 'az' && c.name_az ? c.name_az : c.name}
+          </button>
+        ))}
+      </div>
+
+      {/* Products grid */}
+      {loading ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {Array.from({ length: 10 }).map((_, i) => (
+            <div key={i} className="card animate-pulse">
+              <div className="aspect-square bg-gray-200" />
+              <div className="p-3 space-y-2">
+                <div className="h-3 bg-gray-200 rounded w-3/4" />
+                <div className="h-4 bg-gray-200 rounded" />
+                <div className="h-3 bg-gray-200 rounded w-1/2" />
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : productList.length === 0 ? (
+        <div className="text-center py-16 text-gray-400">
+          <div className="text-5xl mb-3">🌾</div>
+          <p className="text-lg">{t('noProducts')}</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+          {productList.map(p => <ProductCard key={p.id} product={p} />)}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {pagination.pages > 1 && (
+        <div className="flex justify-center gap-2 mt-8">
+          {Array.from({ length: pagination.pages }, (_, i) => i + 1).map(p => (
+            <button
+              key={p}
+              onClick={() => setFilters(prev => ({ ...prev, page: p }))}
+              className={`w-9 h-9 rounded-xl text-sm font-medium transition-colors ${filters.page === p ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      )}
+      <ComparisonSelector products={productList} />
+    </div>
+  );
+}
