@@ -6,9 +6,9 @@ const pool = new Pool({
     process.env.NODE_ENV === 'production'
       ? { rejectUnauthorized: false }
       : false,
-  max: 20,
+  max: Math.max(1, parseInt(process.env.DB_POOL_MAX || '10', 10)),
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 2000,
+  connectionTimeoutMillis: 10000,
 });
 
 pool.on('error', (err) => {

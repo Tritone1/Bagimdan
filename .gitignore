@@ -92,6 +92,8 @@ temp/
 # IDE/editor settings
 .idea/
 .vscode/
+.claude/
+.agents/
 *.code-workspace
 
 # Local documentation and notes (keep repository landing pages)

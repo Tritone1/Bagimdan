@@ -7,8 +7,45 @@ import { useAuth } from '../../../context/AuthContext';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff, Leaf, Loader, LockKeyhole, Mail } from 'lucide-react';
 
+const copy = {
+  en: {
+    title: 'Seller and admin sign in',
+    subtitle: 'Access your seller account or administration area with your email and password',
+    failed: 'Login failed',
+    rateLimited: 'Too many failed sign-in attempts. Please wait 15 minutes and try again.',
+    hidePassword: 'Hide password',
+    showPassword: 'Show password',
+    signingIn: 'Signing in...',
+    question: 'Want to advertise farm products?',
+    create: 'Create a seller account',
+  },
+  az: {
+    rateLimited: 'Həddindən artıq uğursuz giriş cəhdi oldu. 15 dəqiqə gözləyib yenidən cəhd edin.',
+    title: 'Satıcı və admin girişi',
+    subtitle: 'Satıcı hesabınıza və ya admin panelinə e-poçt və şifrə ilə daxil olun',
+    failed: 'Giriş alınmadı',
+    hidePassword: 'Şifrəni gizlət',
+    showPassword: 'Şifrəni göstər',
+    signingIn: 'Daxil olunur...',
+    question: 'Məhsul elan etmək istəyirsiniz?',
+    create: 'Satıcı hesabı yaradın',
+  },
+  ru: {
+    rateLimited: 'Слишком много неудачных попыток входа. Подождите 15 минут и повторите попытку.',
+    title: 'Вход для продавца и администратора',
+    subtitle: 'Войдите в аккаунт продавца или панель администратора с помощью электронной почты и пароля',
+    failed: 'Не удалось войти',
+    hidePassword: 'Скрыть пароль',
+    showPassword: 'Показать пароль',
+    signingIn: 'Вход...',
+    question: 'Хотите размещать фермерские продукты?',
+    create: 'Создать аккаунт продавца',
+  },
+};
+
 export default function LoginPage() {
   const locale = useLocale();
+  const text = copy[locale] || copy.en;
   const t = useTranslations('auth');
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -33,7 +70,21 @@ export default function LoginPage() {
       else if (user.role === 'farmer') router.push(`/${locale}/farmer`);
       else router.push(`/${locale}`);
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Login failed');
+      if (
+        err.response?.status === 429 &&
+        err.response?.data?.code === 'AUTH_RATE_LIMITED'
+      ) {
+        toast.error(text.rateLimited);
+        return;
+      }
+      if (err.response?.data?.code === 'EMAIL_NOT_VERIFIED') {
+        toast.error(err.response.data.error);
+        router.push(
+          `/${locale}/verify-email?email=${encodeURIComponent(err.response.data.email || form.email)}`
+        );
+        return;
+      }
+      toast.error(err.response?.data?.error || text.failed);
     } finally {
       setLoading(false);
     }
@@ -47,8 +98,12 @@ export default function LoginPage() {
             <Leaf className="w-8 h-8 text-primary-600" />
             <span className="text-2xl font-bold text-primary-700">Bagimdan</span>
           </Link>
-          <h1 className="text-2xl font-bold text-gray-900">{t('loginTitle')}</h1>
-          <p className="text-gray-600 mt-1">Sign in securely with your email and password</p>
+          <h1 className="text-2xl font-bold text-gray-900">
+            {text.title}
+          </h1>
+          <p className="text-gray-600 mt-1">
+            {text.subtitle}
+          </p>
         </div>
 
         <div className="card p-8 shadow-lg shadow-green-950/10">
@@ -87,7 +142,7 @@ export default function LoginPage() {
                   type="button"
                   onClick={() => setShowPassword(value => !value)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={showPassword ? text.hidePassword : text.showPassword}
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -99,13 +154,15 @@ export default function LoginPage() {
             </div>
 
             <button type="submit" disabled={loading} className="btn-primary w-full justify-center gap-2">
-              {loading ? <><Loader className="w-4 h-4 animate-spin" /> Signing in...</> : t('loginBtn')}
+              {loading ? <><Loader className="w-4 h-4 animate-spin" /> {text.signingIn}</> : t('loginBtn')}
             </button>
           </form>
 
           <p className="text-center text-sm text-gray-600 mt-6">
-            {t('noAccount')}{' '}
-            <Link href={`/${locale}/register`} className="text-primary-600 font-medium hover:underline">{t('registerBtn')}</Link>
+            {text.question}{' '}
+            <Link href={`/${locale}/register`} className="text-primary-600 font-medium hover:underline">
+              {text.create}
+            </Link>
           </p>
         </div>
       </div>

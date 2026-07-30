@@ -1,5 +1,12 @@
 const nodemailer = require('nodemailer');
 
+const escapeHtml = (value) => String(value || '')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&#039;');
+
 const emailUser = process.env.EMAIL_USER?.trim();
 const emailPassword = process.env.EMAIL_PASS?.trim();
 const emailConfigured = Boolean(
@@ -84,6 +91,21 @@ const emailTemplates = {
       <p style="color:#666;font-size:12px">If you didn't request this, please ignore this email.</p>
     </div>
   `,
+  verifySellerEmail: (name, verificationUrl) => `
+    <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;color:#1f2937">
+      <h2 style="color:#245c35">Verify your Bağımdan seller email</h2>
+      <p>Hello ${escapeHtml(name)},</p>
+      <p>Confirm this email address before signing in to your seller account or publishing advertisements.</p>
+      <a href="${escapeHtml(verificationUrl)}"
+         style="background:#245c35;color:white;padding:12px 24px;text-decoration:none;border-radius:6px;display:inline-block;margin:16px 0">
+        Verify seller email
+      </a>
+      <p>This link expires in 24 hours. If you did not create this account, you can ignore this email.</p>
+      <p style="color:#6b7280;font-size:12px;word-break:break-all">
+        If the button does not work, copy this link: ${escapeHtml(verificationUrl)}
+      </p>
+    </div>
+  `,
   backInStock: (productName, productUrl) => `
     <div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto">
       <h2 style="color:#2d7a2d">Good news! ${productName} is back in stock 🌱</h2>
@@ -93,4 +115,4 @@ const emailTemplates = {
   `,
 };
 
-module.exports = { sendEmail, emailTemplates };
+module.exports = { sendEmail, emailTemplates, emailConfigured };

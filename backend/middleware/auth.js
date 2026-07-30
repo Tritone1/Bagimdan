@@ -13,13 +13,24 @@ const authenticate = async (req, res, next) => {
 
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded.sessionId) {
+      return res.status(401).json({ error: 'Session is no longer valid' });
+    }
 
     const { rows } = await db.query(
-      'SELECT id, email, first_name, last_name, role, is_active FROM users WHERE id = $1',
-      [decoded.userId]
+      `SELECT u.id, u.email, u.first_name, u.last_name, u.role,
+              u.is_active, u.email_verified_at
+       FROM users u
+       JOIN refresh_sessions rs
+         ON rs.id=$2
+        AND rs.user_id=u.id
+        AND rs.revoked_at IS NULL
+        AND rs.expires_at > NOW()
+       WHERE u.id=$1`,
+      [decoded.userId, decoded.sessionId]
     );
 
-    if (!rows[0]) return res.status(401).json({ error: 'User not found' });
+    if (!rows[0]) return res.status(401).json({ error: 'Session is no longer valid' });
     if (!rows[0].is_active) return res.status(403).json({ error: 'Account is deactivated' });
 
     req.user = { ...rows[0], userId: rows[0].id };
@@ -45,7 +56,19 @@ const requireRole = (...roles) => {
   };
 };
 
-const requireFarmer = requireRole('farmer', 'admin');
+const requireFarmer = (req, res, next) => {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required' });
+  if (!['farmer', 'admin'].includes(req.user.role)) {
+    return res.status(403).json({ error: 'Insufficient permissions' });
+  }
+  if (req.user.role === 'farmer' && !req.user.email_verified_at) {
+    return res.status(403).json({
+      error: 'Verify your email before using seller features.',
+      code: 'EMAIL_NOT_VERIFIED',
+    });
+  }
+  return next();
+};
 const requireAdmin = requireRole('admin');
 const requireBuyer = requireRole('buyer', 'admin');
 
@@ -56,9 +79,18 @@ const optionalAuthenticate = async (req, res, next) => {
   try {
     const token = authHeader.slice(7);
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!decoded.sessionId) return next();
     const { rows } = await db.query(
-      'SELECT id, email, first_name, last_name, role, is_active FROM users WHERE id = $1',
-      [decoded.userId]
+      `SELECT u.id, u.email, u.first_name, u.last_name, u.role,
+              u.is_active, u.email_verified_at
+       FROM users u
+       JOIN refresh_sessions rs
+         ON rs.id=$2
+        AND rs.user_id=u.id
+        AND rs.revoked_at IS NULL
+        AND rs.expires_at > NOW()
+       WHERE u.id=$1`,
+      [decoded.userId, decoded.sessionId]
     );
     if (rows[0]?.is_active) {
       req.user = { ...rows[0], userId: rows[0].id };

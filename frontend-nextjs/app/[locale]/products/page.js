@@ -4,8 +4,51 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { products as productsApi, categories as categoriesApi } from '../../../lib/api';
 import ProductCard from '../../../components/ProductCard';
-import ComparisonSelector from '../../../components/ComparisonSelector';
-import { Filter, X, ChevronDown } from 'lucide-react';
+import {
+  Apple,
+  Beef,
+  Carrot,
+  CookingPot,
+  Egg,
+  Filter,
+  Hexagon,
+  LayoutGrid,
+  Leaf,
+  Milk,
+  Package,
+  Sprout,
+  Wheat,
+  X,
+  ChevronDown,
+} from 'lucide-react';
+import { localizedCategory } from '../../../lib/localization';
+
+const categoryIcons = {
+  fruits: Apple,
+  apple: Apple,
+  vegetables: Carrot,
+  carrot: Carrot,
+  dairy: Milk,
+  milk: Milk,
+  eggs: Egg,
+  egg: Egg,
+  honey: Hexagon,
+  'meat-poultry': Beef,
+  meat: Beef,
+  'grains-legumes': Wheat,
+  wheat: Wheat,
+  herbs: Leaf,
+  leaf: Leaf,
+  'seeds-seedlings': Sprout,
+  sprout: Sprout,
+  'farm-preserves': CookingPot,
+  jar: CookingPot,
+};
+
+function CategoryIcon({ category, className }) {
+  const Icon = categoryIcons[category.slug] || categoryIcons[category.icon] || Package;
+  return <Icon aria-hidden="true" className={className} strokeWidth={1.8} />;
+}
 
 export default function ProductsPage() {
   const locale = useLocale();
@@ -94,30 +137,30 @@ export default function ProductsPage() {
       {filtersOpen && (
         <div className="card p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold">Filters</h3>
+            <h3 className="font-semibold">{t('filters')}</h3>
             <button onClick={clearFilters} className="text-sm text-gray-500 hover:text-red-500 flex items-center gap-1">
-              <X className="w-3.5 h-3.5" /> Clear all
+              <X className="w-3.5 h-3.5" /> {t('clearAll')}
             </button>
           </div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {/* Category */}
             <div>
-              <label className="text-xs text-gray-500 font-medium mb-1 block">Category</label>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">{t('category')}</label>
               <select value={filters.category} onChange={e => setFilter('category', e.target.value)} className="input text-sm py-2">
-                <option value="">All Categories</option>
+                <option value="">{t('allCategories')}</option>
                 {categories.map(c => (
-                  <option key={c.id} value={c.slug}>{locale === 'az' && c.name_az ? c.name_az : c.name}</option>
+                  <option key={c.id} value={c.slug}>{localizedCategory(c, locale)}</option>
                 ))}
               </select>
             </div>
 
             {/* Price range */}
             <div>
-              <label className="text-xs text-gray-500 font-medium mb-1 block">Min Price (₼)</label>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">{t('minPrice')}</label>
               <input type="number" value={filters.min_price} onChange={e => setFilter('min_price', e.target.value)} className="input text-sm py-2" placeholder="0" />
             </div>
             <div>
-              <label className="text-xs text-gray-500 font-medium mb-1 block">Max Price (₼)</label>
+              <label className="text-xs text-gray-500 font-medium mb-1 block">{t('maxPrice')}</label>
               <input type="number" value={filters.max_price} onChange={e => setFilter('max_price', e.target.value)} className="input text-sm py-2" placeholder="1000" />
             </div>
 
@@ -125,34 +168,56 @@ export default function ProductsPage() {
             <div className="flex flex-col gap-2 justify-end pb-1">
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="checkbox" checked={filters.is_organic === 'true'} onChange={e => setFilter('is_organic', e.target.checked ? 'true' : '')} className="rounded text-primary-600" />
-                {t('organic')} only
+                {t('organic')} {t('only')}
               </label>
               <label className="flex items-center gap-2 text-sm cursor-pointer">
                 <input type="checkbox" checked={filters.is_seasonal === 'true'} onChange={e => setFilter('is_seasonal', e.target.checked ? 'true' : '')} className="rounded text-primary-600" />
-                {t('seasonal')} only
+                {t('seasonal')} {t('only')}
               </label>
             </div>
           </div>
         </div>
       )}
 
-      {/* Category chips */}
-      <div className="flex gap-2 flex-wrap mb-6">
-        <button
-          onClick={() => setFilter('category', '')}
-          className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${!filters.category ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
-        >
-          {tc('all')}
-        </button>
-        {categories.map(c => (
+      {/* Category filter */}
+      <div className="-mx-4 mb-7 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="flex min-w-max items-center gap-2 sm:min-w-0 sm:flex-wrap">
           <button
-            key={c.id}
-            onClick={() => setFilter('category', c.slug)}
-            className={`px-4 py-1.5 rounded-full text-sm font-medium transition-colors flex items-center gap-1 ${filters.category === c.slug ? 'bg-primary-600 text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'}`}
+            type="button"
+            onClick={() => setFilter('category', '')}
+            aria-pressed={!filters.category}
+            className={`group inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold shadow-sm transition-all ${
+              !filters.category
+                ? 'border-primary-700 bg-primary-700 text-white shadow-primary-900/10'
+                : 'border-gray-200 bg-white text-gray-700 hover:-translate-y-0.5 hover:border-primary-300 hover:text-primary-800 hover:shadow-md'
+            }`}
           >
-            {c.icon} {locale === 'az' && c.name_az ? c.name_az : c.name}
+            <LayoutGrid aria-hidden="true" className="h-4 w-4" strokeWidth={1.8} />
+            {tc('all')}
           </button>
-        ))}
+          {categories.map(category => {
+            const active = filters.category === category.slug;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                onClick={() => setFilter('category', category.slug)}
+                aria-pressed={active}
+                className={`group inline-flex h-11 items-center gap-2 rounded-xl border px-4 text-sm font-semibold shadow-sm transition-all ${
+                  active
+                    ? 'border-primary-700 bg-primary-700 text-white shadow-primary-900/10'
+                    : 'border-gray-200 bg-white text-gray-700 hover:-translate-y-0.5 hover:border-primary-300 hover:text-primary-800 hover:shadow-md'
+                }`}
+              >
+                <CategoryIcon
+                  category={category}
+                  className={`h-4 w-4 ${active ? 'text-white' : 'text-primary-600 transition-colors group-hover:text-primary-700'}`}
+                />
+                <span>{localizedCategory(category, locale)}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Products grid */}
@@ -194,7 +259,6 @@ export default function ProductsPage() {
           ))}
         </div>
       )}
-      <ComparisonSelector products={productList} />
     </div>
   );
 }

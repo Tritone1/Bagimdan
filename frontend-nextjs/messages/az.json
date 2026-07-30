@@ -1,20 +1,20 @@
 {
   "nav": {
     "home": "Ana Səhifə",
-    "products": "Məhsullar",
-    "farms": "Fermalar",
+    "products": "Elanlar",
+    "farms": "Satıcılar",
     "subscriptions": "Abunəliklər",
     "cart": "Səbət",
-    "wishlist": "İstək siyahısı",
+    "wishlist": "Saxlanmış Elanlar",
     "orders": "Sifarişlər",
     "login": "Giriş",
     "register": "Qeydiyyat",
     "logout": "Çıxış",
     "dashboard": "İdarə paneli",
     "adminPanel": "Admin Paneli",
-    "farmerDashboard": "Fermer Paneli",
+    "farmerDashboard": "Satıcı Paneli",
     "aiChat": "AI Köməkçi",
-    "search": "Məhsul axtar..."
+    "search": "Elan axtar..."
   },
   "home": {
     "hero": {
@@ -38,7 +38,7 @@
     "weeklyDesc": "Seçilmiş ferma qutularına abunə olun"
   },
   "products": {
-    "title": "Bütün Məhsullar",
+    "title": "Məhsul Elanları",
     "filter": "Filtr",
     "sortBy": "Sırala",
     "sortRelevance": "Uyğunluq",
@@ -53,8 +53,15 @@
     "addToWishlist": "Saxla",
     "unit": "per",
     "reviews": "rəy",
-    "noProducts": "Məhsul tapılmadı",
+    "noProducts": "Elan tapılmadı",
     "loadMore": "Daha Çox"
+    ,"filters": "Filtrlər"
+    ,"clearAll": "Hamısını təmizlə"
+    ,"category": "Kateqoriya"
+    ,"allCategories": "Bütün kateqoriyalar"
+    ,"minPrice": "Minimum qiymət (₼)"
+    ,"maxPrice": "Maksimum qiymət (₼)"
+    ,"only": "yalnız"
   },
   "cart": {
     "title": "Səbətiniz",
@@ -101,7 +108,7 @@
     "phone": "Telefon Nömrəsi",
     "role": "Mən...",
     "buyer": "Alıcıyam",
-    "farmer": "Fermerəm",
+    "farmer": "Satıcıyam",
     "farmName": "Ferma Adı",
     "farmLocation": "Ferma Yeri",
     "loginBtn": "Daxil Ol",
@@ -114,11 +121,11 @@
   },
   "farmer": {
     "dashboard": "İdarə Paneli",
-    "myProducts": "Məhsullarım",
+    "myProducts": "Elanlarım",
     "myOrders": "Sifarişlərim",
     "analytics": "Analitika",
-    "farmProfile": "Ferma Profili",
-    "addProduct": "Məhsul Əlavə Et",
+    "farmProfile": "Əlaqə Profili",
+    "addProduct": "Elan Əlavə Et",
     "totalRevenue": "Ümumi Gəlir",
     "totalOrders": "Ümumi Sifarişlər",
     "totalProducts": "Məhsullar",
@@ -130,9 +137,9 @@
   "admin": {
     "dashboard": "Admin Paneli",
     "users": "İstifadəçilər",
-    "farmers": "Fermerlər",
+    "farmers": "Satıcılar",
     "orders": "Sifarişlər",
-    "products": "Məhsullar",
+    "products": "Elanlar",
     "coupons": "Kuponlar",
     "promotions": "Promosyonlar",
     "analytics": "Analitika",

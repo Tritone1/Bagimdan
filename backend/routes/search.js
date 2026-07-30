@@ -50,7 +50,8 @@ router.get('/', async (req, res) => {
 
     params.push(safeLimit, offset);
     const { rows } = await db.query(
-      `SELECT p.*, c.name as category_name, c.slug as category_slug,
+      `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
+              c.name_ru as category_name_ru, c.slug as category_slug,
               fp.farm_name, fp.is_verified,
               COALESCE(AVG(r.rating),0) as avg_rating
        FROM products p
@@ -58,7 +59,7 @@ router.get('/', async (req, res) => {
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved=true
        ${where}
-       GROUP BY p.id, c.name, c.slug, fp.farm_name, fp.is_verified
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.is_verified
        ORDER BY ${orderBy}
        LIMIT $${idx++} OFFSET $${idx++}`,
       params

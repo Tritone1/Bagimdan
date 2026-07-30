@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone         VARCHAR(30),
   role          VARCHAR(20) NOT NULL DEFAULT 'buyer' CHECK (role IN ('buyer','farmer','admin')),
   is_active     BOOLEAN NOT NULL DEFAULT TRUE,
+  email_verified_at TIMESTAMPTZ,
   preferences   JSONB DEFAULT '{}',
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -23,7 +24,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
   user_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-  token      VARCHAR(100) NOT NULL,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
   expires_at TIMESTAMPTZ NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS categories (
   id          UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   name        VARCHAR(100) UNIQUE NOT NULL,
   name_az     VARCHAR(100),
+  name_ru     VARCHAR(100),
   slug        VARCHAR(120) UNIQUE NOT NULL,
   description TEXT,
   image_url   VARCHAR(500),
@@ -82,7 +84,7 @@ CREATE TABLE IF NOT EXISTS products (
   available_from   DATE,
   available_until  DATE,
   status           VARCHAR(20) NOT NULL DEFAULT 'published'
-                   CHECK (status IN ('draft','published','archived')),
+                   CHECK (status IN ('draft','pending_review','published','rejected','archived')),
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -135,6 +137,46 @@ CREATE TABLE IF NOT EXISTS coupons (
   expires_at           TIMESTAMPTZ,
   is_active            BOOLEAN NOT NULL DEFAULT TRUE,
   created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS product_moderation (
+  id                  UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  product_id          UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  decision            VARCHAR(30) NOT NULL
+                      CHECK (decision IN ('approved','rejected','manual_review','error')),
+  is_farm_product     BOOLEAN,
+  category_matches    BOOLEAN,
+  image_matches_text  BOOLEAN,
+  confidence          NUMERIC(5,4),
+  detected_product    VARCHAR(300),
+  suggested_category  VARCHAR(120),
+  reason              TEXT NOT NULL,
+  model               VARCHAR(100),
+  raw_result           JSONB DEFAULT '{}',
+  reviewed_by          UUID REFERENCES users(id) ON DELETE SET NULL,
+  created_at           TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_tokens (
+  user_id    UUID PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  token_hash VARCHAR(64) NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS refresh_sessions (
+  id                       UUID PRIMARY KEY,
+  user_id                  UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  current_token_hash       VARCHAR(64) NOT NULL UNIQUE,
+  previous_token_hash      VARCHAR(64),
+  previous_valid_until     TIMESTAMPTZ,
+  expires_at               TIMESTAMPTZ NOT NULL,
+  user_agent               VARCHAR(500),
+  ip_address               VARCHAR(64),
+  created_at               TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  last_used_at             TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  revoked_at               TIMESTAMPTZ,
+  revoke_reason            VARCHAR(50)
 );
 
 CREATE TABLE IF NOT EXISTS orders (
@@ -330,3 +372,7 @@ CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_search_logs_created ON search_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_refresh_sessions_user_active
+  ON refresh_sessions(user_id, expires_at)
+  WHERE revoked_at IS NULL;
+CREATE INDEX IF NOT EXISTS idx_refresh_sessions_expiry ON refresh_sessions(expires_at);

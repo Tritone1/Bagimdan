@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../config/database');
 const { authenticate, requireFarmer, requireAdmin } = require('../middleware/auth');
+const { moderateProduct } = require('../services/productModeration');
 
 // GET /api/products — list with filters & pagination
 router.get('/', async (req, res) => {
@@ -71,7 +72,8 @@ router.get('/', async (req, res) => {
 
     params.push(safeLimit, offset);
     const { rows } = await db.query(
-      `SELECT p.*, c.name as category_name, c.slug as category_slug,
+      `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
+              c.name_ru as category_name_ru, c.slug as category_slug,
               fp.farm_name, fp.farm_location, fp.is_verified as farm_verified,
               u.first_name || ' ' || u.last_name as farmer_name,
               COALESCE(AVG(r.rating), 0) as avg_rating,
@@ -82,7 +84,7 @@ router.get('/', async (req, res) => {
        LEFT JOIN users u ON u.id = p.farmer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        ${where}
-       GROUP BY p.id, c.name, c.slug, fp.farm_name, fp.farm_location, fp.is_verified, u.first_name, u.last_name
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.farm_location, fp.is_verified, u.first_name, u.last_name
        ORDER BY p.${sortColumn} ${sortOrder}
        LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
       params
@@ -107,14 +109,15 @@ router.get('/', async (req, res) => {
 router.get('/featured', async (req, res) => {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, c.name as category_name, fp.farm_name,
+      `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
+              c.name_ru as category_name_ru, c.slug as category_slug, fp.farm_name,
               COALESCE(AVG(r.rating), 0) as avg_rating, COUNT(DISTINCT r.id) as review_count
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        WHERE p.status = 'published' AND p.is_featured = true
-       GROUP BY p.id, c.name, fp.farm_name
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name
        ORDER BY p.created_at DESC LIMIT 12`
     );
     res.json(rows);
@@ -127,10 +130,12 @@ router.get('/featured', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, c.name as category_name, c.slug as category_slug,
+      `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
+              c.name_ru as category_name_ru, c.slug as category_slug,
               fp.farm_name, fp.farm_location, fp.farm_description, fp.is_verified,
-              fp.profile_image as farm_image, fp.certifications,
+              fp.profile_image as farm_image, fp.certifications, fp.opening_hours, fp.social_media,
               u.id as farmer_user_id, u.first_name || ' ' || u.last_name as farmer_name,
+              u.email as contact_email, u.phone as contact_phone,
               COALESCE(AVG(r.rating), 0) as avg_rating, COUNT(DISTINCT r.id) as review_count
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
@@ -138,8 +143,9 @@ router.get('/:id', async (req, res) => {
        LEFT JOIN users u ON u.id = p.farmer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        WHERE p.id = $1 AND p.status = 'published'
-       GROUP BY p.id, c.name, c.slug, fp.farm_name, fp.farm_location, fp.farm_description,
-                fp.is_verified, fp.profile_image, fp.certifications, u.id, u.first_name, u.last_name`,
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.farm_location, fp.farm_description,
+                fp.is_verified, fp.profile_image, fp.certifications, fp.opening_hours, fp.social_media,
+                u.id, u.first_name, u.last_name, u.email, u.phone`,
       [req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Product not found' });
@@ -160,36 +166,45 @@ router.get('/:id', async (req, res) => {
 // POST /api/products — create (farmer only)
 router.post('/', authenticate, requireFarmer, async (req, res) => {
   const {
-    name, description, price, sale_price, sku, stock_quantity,
+    name, description, price, sku, stock_quantity,
     unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
     available_from, available_until, weight, is_featured,
   } = req.body;
 
   const parsedPrice = Number(price);
-  const parsedSalePrice = sale_price === undefined || sale_price === null || sale_price === ''
-    ? null
-    : Number(sale_price);
+  const parsedSalePrice = null;
   const parsedStock = stock_quantity === undefined || stock_quantity === ''
     ? 0
     : Number(stock_quantity);
   if (!name?.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
     return res.status(400).json({ error: 'A product name and a positive price are required' });
   }
-  if (parsedSalePrice !== null && (!Number.isFinite(parsedSalePrice) || parsedSalePrice < 0 || parsedSalePrice >= parsedPrice)) {
-    return res.status(400).json({ error: 'Sale price must be lower than the regular price' });
+  if (!description?.trim() || description.trim().length < 10) {
+    return res.status(400).json({ error: 'Describe the agricultural product in at least 10 characters' });
+  }
+  if (!category_id) {
+    return res.status(400).json({ error: 'Choose an agricultural product category' });
   }
   if (!Number.isInteger(parsedStock) || parsedStock < 0) {
     return res.status(400).json({ error: 'Stock quantity must be a non-negative whole number' });
   }
 
   try {
+    const category = await db.query(
+      'SELECT id FROM categories WHERE id=$1 AND is_active=true',
+      [category_id]
+    );
+    if (!category.rows[0]) {
+      return res.status(400).json({ error: 'Choose a valid agricultural product category' });
+    }
+
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
     const { rows } = await db.query(
       `INSERT INTO products
          (farmer_id, name, slug, description, price, sale_price, sku, stock_quantity,
           unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
           available_from, available_until, weight, is_featured, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'published')
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'pending_review')
        RETURNING *`,
       [
         req.user.id, name.trim(), slug, description, parsedPrice, parsedSalePrice, sku || null,
@@ -210,39 +225,58 @@ router.post('/', authenticate, requireFarmer, async (req, res) => {
 // PUT /api/products/:id — update (owner farmer or admin)
 router.put('/:id', authenticate, requireFarmer, async (req, res) => {
   try {
-    const { rows: existing } = await db.query('SELECT farmer_id, price FROM products WHERE id=$1', [req.params.id]);
+    const { rows: existing } = await db.query(
+      'SELECT farmer_id, price, status, image_url FROM products WHERE id=$1',
+      [req.params.id]
+    );
     if (!existing[0]) return res.status(404).json({ error: 'Product not found' });
     if (req.user.role !== 'admin' && existing[0].farmer_id !== req.user.id) {
       return res.status(403).json({ error: 'Not your product' });
     }
 
     const {
-      name, description, price, sale_price, sku, stock_quantity,
+      name, description, price, sku, stock_quantity,
       unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
       available_from, available_until, weight, is_featured, status,
     } = req.body;
 
     const parsedPrice = price === undefined ? undefined : Number(price);
-    const parsedSalePrice = sale_price === undefined || sale_price === null || sale_price === ''
-      ? null
-      : Number(sale_price);
-    const salePriceProvided = Object.prototype.hasOwnProperty.call(req.body, 'sale_price');
+    const parsedSalePrice = null;
+    const salePriceProvided = true;
     const parsedStock = stock_quantity === undefined ? undefined : Number(stock_quantity);
     if (parsedPrice !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
       return res.status(400).json({ error: 'Price must be a positive number' });
     }
-    if (parsedSalePrice !== null && (!Number.isFinite(parsedSalePrice) || parsedSalePrice < 0)) {
-      return res.status(400).json({ error: 'Sale price must be a non-negative number' });
-    }
-    const effectivePrice = parsedPrice ?? Number(existing[0].price);
-    if (salePriceProvided && parsedSalePrice !== null && parsedSalePrice >= effectivePrice) {
-      return res.status(400).json({ error: 'Sale price must be lower than the regular price' });
-    }
     if (parsedStock !== undefined && (!Number.isInteger(parsedStock) || parsedStock < 0)) {
       return res.status(400).json({ error: 'Stock quantity must be a non-negative whole number' });
     }
-    if (status !== undefined && !['draft', 'published', 'archived'].includes(status)) {
+    if (
+      status !== undefined &&
+      !['draft', 'pending_review', 'published', 'rejected', 'archived'].includes(status)
+    ) {
       return res.status(400).json({ error: 'Invalid product status' });
+    }
+    if (category_id) {
+      const category = await db.query(
+        'SELECT id FROM categories WHERE id=$1 AND is_active=true',
+        [category_id]
+      );
+      if (!category.rows[0]) {
+        return res.status(400).json({ error: 'Choose a valid agricultural product category' });
+      }
+    }
+
+    const moderationRelevantEdit = ['name', 'description', 'category_id']
+      .some((key) => Object.prototype.hasOwnProperty.call(req.body, key));
+    let effectiveStatus = status;
+    if (req.user.role !== 'admin') {
+      if (status === 'draft' || status === 'archived') {
+        effectiveStatus = status;
+      } else if (moderationRelevantEdit || status === 'published' || status === 'rejected') {
+        effectiveStatus = 'pending_review';
+      } else if (status === 'pending_review') {
+        effectiveStatus = 'pending_review';
+      }
     }
 
     const { rows } = await db.query(
@@ -258,10 +292,19 @@ router.put('/:id', authenticate, requireFarmer, async (req, res) => {
        WHERE id=$18 RETURNING *`,
       [name, description, parsedPrice, parsedSalePrice, sku, parsedStock, unit, category_id,
        is_organic, is_seasonal, harvest_date, expiry_date, available_from, available_until,
-       weight, req.user.role === 'admin' ? is_featured : null, status, req.params.id,
+       weight, req.user.role === 'admin' ? is_featured : null, effectiveStatus, req.params.id,
        salePriceProvided]
     );
-    res.json(rows[0]);
+    let moderation = null;
+    if (
+      req.user.role !== 'admin' &&
+      effectiveStatus === 'pending_review' &&
+      rows[0].image_url
+    ) {
+      moderation = await moderateProduct(rows[0].id);
+      rows[0].status = moderation.status;
+    }
+    res.json({ ...rows[0], moderation });
   } catch (err) {
     res.status(500).json({ error: 'Failed to update product' });
   }

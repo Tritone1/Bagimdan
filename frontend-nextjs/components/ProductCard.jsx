@@ -1,60 +1,89 @@
 'use client';
-import Link from 'next/link';
+
 import Image from 'next/image';
+import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { Star, ShoppingCart, Heart, Leaf, Calendar, Scale } from 'lucide-react';
-import { useCart } from '../context/CartContext';
-import { useAuth } from '../context/AuthContext';
-import { wishlist as wishlistApi, mediaUrl } from '../lib/api';
+import { Calendar, Heart, Leaf, MapPin, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import { useComparison } from '../context/ComparisonContext';
+import { useAuth } from '../context/AuthContext';
+import { mediaUrl, wishlist as wishlistApi } from '../lib/api';
+import { localizedUnit } from '../lib/localization';
+
+const copy = {
+  en: {
+    signIn: 'Please sign in to save listings',
+    removed: 'Listing removed from saved items',
+    saved: 'Listing saved',
+    updateError: 'Could not update saved listings',
+    organic: 'Organic',
+    seasonal: 'Seasonal',
+    removeSaved: 'Remove from saved listings',
+    save: 'Save listing',
+    localSeller: 'Local seller',
+    price: 'Advertised price',
+    contact: 'Contact',
+  },
+  az: {
+    signIn: 'Elanları saxlamaq üçün satıcı hesabınıza daxil olun',
+    removed: 'Elan saxlanılanlardan silindi',
+    saved: 'Elan saxlanıldı',
+    updateError: 'Saxlanılan elanları yeniləmək mümkün olmadı',
+    organic: 'Orqanik',
+    seasonal: 'Mövsümi',
+    removeSaved: 'Saxlanılanlardan sil',
+    save: 'Elanı saxla',
+    localSeller: 'Yerli satıcı',
+    price: 'Elan qiyməti',
+    contact: 'Əlaqə',
+  },
+  ru: {
+    signIn: 'Войдите в аккаунт продавца, чтобы сохранять объявления',
+    removed: 'Объявление удалено из сохранённых',
+    saved: 'Объявление сохранено',
+    updateError: 'Не удалось обновить сохранённые объявления',
+    organic: 'Органический',
+    seasonal: 'Сезонный',
+    removeSaved: 'Удалить из сохранённых',
+    save: 'Сохранить объявление',
+    localSeller: 'Местный продавец',
+    price: 'Цена в объявлении',
+    contact: 'Связаться',
+  },
+};
 
 export default function ProductCard({ product }) {
   const locale = useLocale();
-  const { addToCart } = useCart();
+  const text = copy[locale] || copy.en;
   const { user } = useAuth();
-  const [wishlisted, setWishlisted] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const { toggleComparison, isInComparison } = useComparison();
-  const compared = isInComparison(product.id);
+  const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const price = Number(product.price || 0);
 
-  const price = parseFloat(product.sale_price || product.price);
-  const originalPrice = product.sale_price ? parseFloat(product.price) : null;
-  const rating = parseFloat(product.avg_rating || 0);
-  const hasDiscount = product.sale_price && parseFloat(product.sale_price) < parseFloat(product.price);
+  const handleSave = async (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (!user) {
+      toast.error(text.signIn);
+      return;
+    }
 
-  const handleAddToCart = async (e) => {
-    e.preventDefault();
-    if (!user) { toast.error('Please login to add items to cart'); return; }
-    setAdding(true);
-    await addToCart(product.id, 1);
-    setAdding(false);
-  };
-
-  const handleWishlist = async (e) => {
-    e.preventDefault();
-    if (!user) { toast.error('Please login to save items'); return; }
+    setSaving(true);
     try {
-      if (wishlisted) {
+      if (saved) {
         await wishlistApi.remove(product.id);
-        setWishlisted(false);
-        toast.success('Removed from wishlist');
+        setSaved(false);
+        toast.success(text.removed);
       } else {
         await wishlistApi.add(product.id);
-        setWishlisted(true);
-        toast.success('Saved to wishlist!');
+        setSaved(true);
+        toast.success(text.saved);
       }
-    } catch (err) {
-      toast.error('Failed to update wishlist');
+    } catch (error) {
+      toast.error(error.response?.data?.error || text.updateError);
+    } finally {
+      setSaving(false);
     }
-  };
-
-  const handleComparison = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const selected = toggleComparison(product.id);
-    toast.success(selected ? 'Added to comparison' : 'Removed from comparison');
   };
 
   return (
@@ -73,85 +102,44 @@ export default function ProductCard({ product }) {
           </div>
         )}
 
-        {/* Badges */}
         <div className="absolute top-2 left-2 flex flex-col gap-1">
-          {product.is_organic && (
-            <span className="badge-organic text-xs">
-              <Leaf className="w-3 h-3" /> Organic
-            </span>
-          )}
-          {product.is_seasonal && (
-            <span className="badge-seasonal text-xs">
-              <Calendar className="w-3 h-3" /> Seasonal
-            </span>
-          )}
-          {hasDiscount && (
-            <span className="bg-red-500 text-white text-xs px-2 py-0.5 rounded-full font-medium">
-              -{Math.round((1 - price / parseFloat(product.price)) * 100)}%
-            </span>
-          )}
+          {product.is_organic && <span className="badge-organic text-xs"><Leaf className="w-3 h-3" /> {text.organic}</span>}
+          {product.is_seasonal && <span className="badge-seasonal text-xs"><Calendar className="w-3 h-3" /> {text.seasonal}</span>}
         </div>
 
-        {/* Wishlist button */}
         <button
-          onClick={handleWishlist}
-          className="absolute top-2 right-2 p-1.5 bg-white rounded-full shadow-sm hover:bg-red-50 transition-colors"
-          title="Add to wishlist"
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="absolute top-2 right-2 p-2 bg-white rounded-full shadow-sm hover:bg-red-50 transition-colors disabled:opacity-60"
+          title={saved ? text.removeSaved : text.save}
+          aria-label={saved ? text.removeSaved : text.save}
         >
-          <Heart className={`w-4 h-4 ${wishlisted ? 'fill-red-500 text-red-500' : 'text-gray-400'}`} />
+          <Heart className={`w-4 h-4 ${saved ? 'fill-red-500 text-red-500' : 'text-gray-500'}`} />
         </button>
-        <button
-          onClick={handleComparison}
-          className={`absolute top-11 right-2 p-1.5 rounded-full shadow-sm transition-colors ${
-            compared ? 'bg-indigo-600 text-white' : 'bg-white text-gray-400 hover:bg-indigo-50'
-          }`}
-          title={compared ? 'Remove from comparison' : 'Add to comparison'}
-        >
-          <Scale className="w-4 h-4" />
-        </button>
-
-        {product.stock_quantity === 0 && (
-          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
-            <span className="bg-white text-gray-800 text-sm font-medium px-3 py-1 rounded-full">Out of Stock</span>
-          </div>
-        )}
       </div>
 
-      <div className="p-3">
-        {/* Farm name */}
-        {product.farm_name && (
-          <p className="text-xs text-primary-600 font-medium mb-1 truncate">{product.farm_name}</p>
+      <div className="p-4">
+        <p className="text-xs text-primary-700 font-semibold mb-1 truncate">
+          {product.farm_name || product.farmer_name || text.localSeller}
+        </p>
+        <h3 className="font-semibold text-gray-900 leading-tight mb-2 line-clamp-2">{product.name}</h3>
+
+        {product.farm_location && (
+          <p className="flex items-center gap-1 text-xs text-gray-600 mb-3 truncate">
+            <MapPin className="w-3.5 h-3.5" /> {product.farm_location}
+          </p>
         )}
 
-        {/* Product name */}
-        <h3 className="font-semibold text-gray-900 text-sm leading-tight mb-1 line-clamp-2">{product.name}</h3>
-
-        {/* Rating */}
-        {parseFloat(product.review_count) > 0 && (
-          <div className="flex items-center gap-1 mb-2">
-            <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-            <span className="text-xs text-gray-600">{rating.toFixed(1)} ({product.review_count})</span>
-          </div>
-        )}
-
-        {/* Price & Unit */}
-        <div className="flex items-center justify-between mt-2">
+        <div className="flex items-end justify-between gap-2">
           <div>
-            <span className="text-base font-bold text-gray-900">₼{price.toFixed(2)}</span>
-            {originalPrice && (
-              <span className="text-xs text-gray-400 line-through ml-1">₼{originalPrice.toFixed(2)}</span>
-            )}
-            <span className="text-xs text-gray-500 ml-1">/ {product.unit}</span>
+            <p className="text-[11px] uppercase tracking-wide text-gray-500">{text.price}</p>
+            <span className="text-lg font-bold text-gray-900">₼{price.toFixed(2)}</span>
+            <span className="text-xs text-gray-600 ml-1">/ {localizedUnit(product.unit, locale)}</span>
           </div>
-
-          <button
-            onClick={handleAddToCart}
-            disabled={adding || product.stock_quantity === 0}
-            className="p-2 bg-primary-600 text-white rounded-xl hover:bg-primary-700 transition-colors disabled:opacity-50"
-            title="Add to cart"
-          >
-            <ShoppingCart className="w-4 h-4" />
-          </button>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700">
+            <MessageCircle className="w-4 h-4" /> {text.contact}
+          </span>
         </div>
       </div>
     </Link>
@@ -160,8 +148,16 @@ export default function ProductCard({ product }) {
 
 function getCategoryEmoji(slug) {
   const map = {
-    dairy: '🥛', meat: '🥩', honey: '🍯', vegetables: '🥕',
-    fruits: '🍎', eggs: '🥚', grains: '🌾', herbs: '🌿', nuts: '🥜', organic: '✅',
+    dairy: '🥛',
+    meat: '🥩',
+    honey: '🍯',
+    vegetables: '🥕',
+    fruits: '🍎',
+    eggs: '🥚',
+    grains: '🌾',
+    herbs: '🌿',
+    nuts: '🥜',
+    organic: '✅',
   };
   return map[slug] || '🌾';
 }

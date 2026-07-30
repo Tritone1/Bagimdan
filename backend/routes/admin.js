@@ -3,6 +3,7 @@ const router = express.Router();
 const db = require('../config/database');
 const { authenticate, requireAdmin } = require('../middleware/auth');
 const { sendEmail, emailTemplates } = require('../config/email');
+const { revokeAllUserSessions } = require('../services/sessionService');
 
 // GET /api/admin/stats
 router.get('/stats', authenticate, requireAdmin, async (req, res) => {
@@ -82,14 +83,49 @@ router.get('/users', authenticate, requireAdmin, async (req, res) => {
 
 // PUT /api/admin/users/:id/toggle
 router.put('/users/:id/toggle', authenticate, requireAdmin, async (req, res) => {
+  const client = await db.getClient();
   try {
-    const { rows } = await db.query(
-      'UPDATE users SET is_active = NOT is_active WHERE id=$1 RETURNING id, email, is_active',
+    await client.query('BEGIN');
+    const targetResult = await client.query(
+      'SELECT id, role, is_active FROM users WHERE id=$1 FOR UPDATE',
       [req.params.id]
     );
-    res.json(rows[0]);
+    const target = targetResult.rows[0];
+    if (!target) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'User not found' });
+    }
+    if (target.id === req.user.id && target.is_active) {
+      await client.query('ROLLBACK');
+      return res.status(400).json({ error: 'You cannot deactivate your own administrator account' });
+    }
+    if (target.role === 'admin' && target.is_active) {
+      const activeAdmins = await client.query(
+        "SELECT COUNT(*)::int AS count FROM users WHERE role='admin' AND is_active=true"
+      );
+      if (activeAdmins.rows[0].count <= 1) {
+        await client.query('ROLLBACK');
+        return res.status(400).json({ error: 'The last active administrator cannot be deactivated' });
+      }
+    }
+
+    const { rows } = await client.query(
+      `UPDATE users
+       SET is_active=NOT is_active, updated_at=NOW()
+       WHERE id=$1
+       RETURNING id, email, is_active`,
+      [target.id]
+    );
+    if (!rows[0].is_active) {
+      await revokeAllUserSessions(target.id, 'account_deactivated', client);
+    }
+    await client.query('COMMIT');
+    return res.json(rows[0]);
   } catch (err) {
-    res.status(500).json({ error: 'Failed to toggle user' });
+    await client.query('ROLLBACK').catch(() => undefined);
+    return res.status(500).json({ error: 'Failed to toggle user' });
+  } finally {
+    client.release();
   }
 });
 
@@ -113,24 +149,36 @@ router.get('/farmers', authenticate, requireAdmin, async (req, res) => {
 // PUT /api/admin/farmers/:userId/verify
 router.put('/farmers/:userId/verify', authenticate, requireAdmin, async (req, res) => {
   try {
-    await db.query(
-      'UPDATE farmer_profiles SET is_verified=true, verified_at=NOW() WHERE user_id=$1',
-      [req.params.userId]
+    const verified = req.body?.verified !== false;
+    const updated = await db.query(
+      `UPDATE farmer_profiles
+       SET is_verified=$2,
+           verified_at=CASE WHEN $2 THEN NOW() ELSE NULL END,
+           updated_at=NOW()
+       WHERE user_id=$1
+       RETURNING user_id, farm_name, is_verified, verified_at`,
+      [req.params.userId, verified]
     );
+    if (!updated.rows[0]) {
+      return res.status(404).json({ error: 'Seller profile not found' });
+    }
     const farmer = await db.query(
       'SELECT u.email, fp.farm_name FROM users u JOIN farmer_profiles fp ON fp.user_id=u.id WHERE u.id=$1',
       [req.params.userId]
     );
-    if (farmer.rows[0]) {
+    if (verified && farmer.rows[0]) {
       sendEmail(
         farmer.rows[0].email,
         'Your farm is verified on Bagimdan!',
         emailTemplates.farmerApproved(farmer.rows[0].farm_name)
       ).catch(console.error);
     }
-    res.json({ message: 'Farmer verified' });
+    return res.json({
+      message: verified ? 'Seller verified' : 'Seller verification revoked',
+      seller: updated.rows[0],
+    });
   } catch (err) {
-    res.status(500).json({ error: 'Failed to verify farmer' });
+    return res.status(500).json({ error: 'Failed to update seller verification' });
   }
 });
 
@@ -168,23 +216,89 @@ router.get('/orders', authenticate, requireAdmin, async (req, res) => {
 router.get('/products', authenticate, requireAdmin, async (req, res) => {
   try {
     const { page = 1, limit = 20, status } = req.query;
-    const safeLimit = Math.min(parseInt(limit), 100);
-    const offset = (parseInt(page) - 1) * safeLimit;
+    const parsedLimit = Number.parseInt(limit, 10);
+    const parsedPage = Number.parseInt(page, 10);
+    const safeLimit = Number.isInteger(parsedLimit) && parsedLimit > 0
+      ? Math.min(parsedLimit, 100)
+      : 20;
+    const safePage = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
+    const offset = (safePage - 1) * safeLimit;
+    const validStatuses = ['draft', 'pending_review', 'published', 'rejected', 'archived'];
+    if (status && !validStatuses.includes(status)) {
+      return res.status(400).json({ error: 'Invalid product status' });
+    }
 
-    const statusFilter = status ? `WHERE p.status = '${status}'` : '';
-    const count = await db.query(`SELECT COUNT(*) FROM products p ${statusFilter}`);
+    const params = status ? [status] : [];
+    const statusFilter = status ? 'WHERE p.status = $1' : '';
+    const count = await db.query(`SELECT COUNT(*) FROM products p ${statusFilter}`, params);
+    params.push(safeLimit, offset);
     const { rows } = await db.query(
-      `SELECT p.*, fp.farm_name, u.email as farmer_email
+      `SELECT p.*, fp.farm_name, u.email as farmer_email,
+              (SELECT pm.decision FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_decision,
+              (SELECT pm.reason FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_reason,
+              (SELECT pm.confidence FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_confidence
        FROM products p
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN users u ON u.id = p.farmer_id
        ${statusFilter}
-       ORDER BY p.created_at DESC LIMIT $1 OFFSET $2`,
-      [safeLimit, offset]
+       ORDER BY p.created_at DESC
+       LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params
     );
     res.json({ products: rows, total: parseInt(count.rows[0].count) });
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch products' });
+  }
+});
+
+// PUT /api/admin/products/:id/moderate
+router.put('/products/:id/moderate', authenticate, requireAdmin, async (req, res) => {
+  const { decision, reason } = req.body;
+  if (!['approved', 'rejected'].includes(decision)) {
+    return res.status(400).json({ error: 'Decision must be approved or rejected' });
+  }
+  if (!String(reason || '').trim()) {
+    return res.status(400).json({ error: 'A moderation reason is required' });
+  }
+
+  const client = await db.getClient();
+  try {
+    await client.query('BEGIN');
+    const product = await client.query('SELECT id FROM products WHERE id=$1 FOR UPDATE', [
+      req.params.id,
+    ]);
+    if (!product.rows[0]) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Product not found' });
+    }
+    const status = decision === 'approved' ? 'published' : 'rejected';
+    const { rows } = await client.query(
+      'UPDATE products SET status=$1, updated_at=NOW() WHERE id=$2 RETURNING *',
+      [status, req.params.id]
+    );
+    await client.query(
+      `INSERT INTO product_moderation
+         (product_id, decision, reason, model, reviewed_by, raw_result)
+       VALUES ($1,$2,$3,'manual-admin',$4,$5)`,
+      [
+        req.params.id,
+        decision,
+        String(reason).trim(),
+        req.user.id,
+        JSON.stringify({ source: 'manual-admin' }),
+      ]
+    );
+    await client.query('COMMIT');
+    return res.json(rows[0]);
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to moderate product' });
+  } finally {
+    client.release();
   }
 });
 

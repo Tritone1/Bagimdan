@@ -52,6 +52,7 @@ router.get('/:userId', async (req, res) => {
   try {
     const { rows } = await db.query(
       `SELECT fp.*, u.first_name || ' ' || u.last_name as owner_name,
+              u.email as contact_email, u.phone as contact_phone,
               COUNT(DISTINCT p.id) as product_count,
               COALESCE(AVG(r.rating), 0) as avg_rating,
               COUNT(DISTINCT r.id) as review_count
@@ -60,7 +61,7 @@ router.get('/:userId', async (req, res) => {
        LEFT JOIN products p ON p.farmer_id = fp.user_id AND p.status = 'published'
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        WHERE fp.user_id = $1 AND fp.is_verified = true
-       GROUP BY fp.user_id, u.first_name, u.last_name`,
+       GROUP BY fp.user_id, u.first_name, u.last_name, u.email, u.phone`,
       [req.params.userId]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Farm not found' });

@@ -141,15 +141,22 @@ router.get('/products', authenticate, requireFarmer, async (req, res) => {
 
     params.push(safeLimit, offset);
     const { rows } = await db.query(
-      `SELECT p.*, c.name as category_name,
+      `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
+              c.name_ru as category_name_ru, c.slug as category_slug,
               COALESCE(AVG(r.rating),0) as avg_rating, COUNT(DISTINCT r.id) as review_count,
-              COALESCE(SUM(oi.quantity),0) as units_sold
+              COALESCE(SUM(oi.quantity),0) as units_sold,
+              (SELECT pm.decision FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_decision,
+              (SELECT pm.reason FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_reason,
+              (SELECT pm.confidence FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_confidence
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved=true
        LEFT JOIN order_items oi ON oi.product_id = p.id
        ${where}
-       GROUP BY p.id, c.name
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug
        ORDER BY p.created_at DESC
        LIMIT $${idx++} OFFSET $${idx++}`,
       params
@@ -168,7 +175,14 @@ router.get('/products', authenticate, requireFarmer, async (req, res) => {
 router.get('/products/:id', authenticate, requireFarmer, async (req, res) => {
   try {
     const { rows } = await db.query(
-      `SELECT p.*, c.name AS category_name
+      `SELECT p.*, c.name AS category_name, c.name_az AS category_name_az,
+              c.name_ru AS category_name_ru, c.slug AS category_slug,
+              (SELECT pm.decision FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_decision,
+              (SELECT pm.reason FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_reason,
+              (SELECT pm.confidence FROM product_moderation pm
+               WHERE pm.product_id=p.id ORDER BY pm.created_at DESC LIMIT 1) AS moderation_confidence
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        WHERE p.id = $1 AND (p.farmer_id = $2 OR $3 = 'admin')`,

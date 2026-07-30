@@ -1,50 +1,78 @@
 import axios from 'axios';
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000';
+// In production the browser uses same-origin /api and /uploads routes. Next.js
+// proxies those routes to the private backend, so refresh cookies never need to
+// cross frontend/backend domains.
+const API_URL = String(process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+let accessToken = null;
+let refreshRequest = null;
+
+export const setAccessToken = (value) => {
+  accessToken = value || null;
+};
 
 export const mediaUrl = (value) => {
   if (!value) return '';
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
-  return `${API_URL.replace(/\/$/, '')}/${String(value).replace(/^\//, '')}`;
+  return `${API_URL}/${String(value).replace(/^\//, '')}`;
 };
 
 const api = axios.create({
   baseURL: API_URL,
-  withCredentials: false,
+  withCredentials: true,
 });
 
-// Attach JWT from localStorage
+// Access tokens live only in memory and disappear when the page closes.
 api.interceptors.request.use((config) => {
-  if (typeof window !== 'undefined') {
-    const token = localStorage.getItem('accessToken');
-    if (token) config.headers.Authorization = `Bearer ${token}`;
-  }
+  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;
 });
 
-// Handle 401 — try refresh
+const refreshAccessToken = async () => {
+  if (!refreshRequest) {
+    refreshRequest = axios
+      .post(`${API_URL}/api/auth/refresh`, {}, { withCredentials: true })
+      .then(({ data }) => {
+        setAccessToken(data.accessToken);
+        return data.accessToken;
+      })
+      .finally(() => {
+        refreshRequest = null;
+      });
+  }
+  return refreshRequest;
+};
+
 api.interceptors.response.use(
   (res) => res,
   async (error) => {
     const original = error.config;
-    if (error.response?.status === 401 && !original._retry) {
+    const requestUrl = String(original?.url || '');
+    const doesNotUseAccessToken = [
+      '/api/auth/login',
+      '/api/auth/register',
+      '/api/auth/verify-email',
+      '/api/auth/resend-verification',
+      '/api/auth/forgot-password',
+      '/api/auth/reset-password',
+      '/api/auth/refresh',
+      '/api/auth/logout',
+    ].some((path) => requestUrl.endsWith(path));
+    if (
+      error.response?.status === 401 &&
+      accessToken &&
+      !original?._retry &&
+      !doesNotUseAccessToken
+    ) {
       original._retry = true;
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (refreshToken) {
-        try {
-          const { data } = await axios.post(`${API_URL}/api/auth/refresh`, { refreshToken });
-          localStorage.setItem('accessToken', data.accessToken);
-          localStorage.setItem('refreshToken', data.refreshToken);
-          localStorage.setItem('token', data.accessToken);
-          localStorage.setItem('authToken', data.accessToken);
-          original.headers.Authorization = `Bearer ${data.accessToken}`;
-          return api(original);
-        } catch {
-          localStorage.removeItem('accessToken');
-          localStorage.removeItem('refreshToken');
-          localStorage.removeItem('token');
-          localStorage.removeItem('authToken');
-          window.location.href = '/en/login';
+      try {
+        const token = await refreshAccessToken();
+        original.headers.Authorization = `Bearer ${token}`;
+        return api(original);
+      } catch {
+        setAccessToken(null);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('bagimdan:auth-expired'));
         }
       }
     }
@@ -58,11 +86,17 @@ export default api;
 export const auth = {
   register: (data) => api.post('/api/auth/register', data),
   login: (data) => api.post('/api/auth/login', data),
+  refresh: () =>
+    refreshAccessToken().then((token) => ({ data: { accessToken: token } })),
+  logout: () => api.post('/api/auth/logout'),
   me: () => api.get('/api/auth/me'),
   updateProfile: (data) => api.put('/api/auth/profile', data),
   changePassword: (data) => api.put('/api/auth/change-password', data),
   forgotPassword: (email, locale = 'en') => api.post('/api/auth/forgot-password', { email, locale }),
   resetPassword: (data) => api.post('/api/auth/reset-password', data),
+  verifyEmail: (data) => api.post('/api/auth/verify-email', data),
+  resendVerification: (email, locale = 'en') =>
+    api.post('/api/auth/resend-verification', { email, locale }),
 };
 
 // ─── Products ─────────────────────────────────────────────────
@@ -181,9 +215,12 @@ export const admin = {
   users: (params) => api.get('/api/admin/users', { params }),
   toggleUser: (id) => api.put(`/api/admin/users/${id}/toggle`),
   farmers: (params) => api.get('/api/admin/farmers', { params }),
-  verifyFarmer: (userId) => api.put(`/api/admin/farmers/${userId}/verify`),
+  verifyFarmer: (userId, verified = true) =>
+    api.put(`/api/admin/farmers/${userId}/verify`, { verified }),
   orders: (params) => api.get('/api/admin/orders', { params }),
   products: (params) => api.get('/api/admin/products', { params }),
+  moderateProduct: (id, decision, reason) =>
+    api.put(`/api/admin/products/${id}/moderate`, { decision, reason }),
   reviews: () => api.get('/api/admin/reviews'),
   approveReview: (id) => api.put(`/api/admin/reviews/${id}/approve`),
 };

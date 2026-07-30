@@ -3,7 +3,6 @@ const router = express.Router();
 const db = require('../config/database');
 const { authenticate, requireAdmin, requireFarmer } = require('../middleware/auth');
 const { sendEmail, emailTemplates } = require('../config/email');
-const { v4: uuidv4 } = require('uuid');
 
 // GET /api/orders — buyer's orders
 router.get('/', authenticate, async (req, res) => {

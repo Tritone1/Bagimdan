@@ -1,17 +1,31 @@
 require('dotenv').config();
+require('./config/environment').validateEnvironment();
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
-const path = require('path');
+const db = require('./config/database');
+const { uploadDir } = require('./config/uploads');
+const { serveUploadedImage } = require('./services/imageStorage');
 
 const app = express();
+app.set('trust proxy', 1);
+const commerceEnabled = process.env.COMMERCE_ENABLED === 'true';
+const allowedOrigins = new Set([
+  process.env.FRONTEND_URL || 'http://localhost:3000',
+  ...String(process.env.CORS_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean),
+  ...(process.env.NODE_ENV !== 'production' ? ['http://localhost:8081'] : []),
+]);
 
 // ─── Security Middleware ───────────────────────────────────────
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin(origin, callback) {
+      // Native mobile requests do not send a browser Origin header.
+      if (!origin || allowedOrigins.has(origin)) return callback(null, true);
+      return callback(new Error('Origin is not allowed by CORS'));
+    },
     credentials: true,
   })
 );
@@ -25,12 +39,6 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 20,
-  message: { error: 'Too many auth attempts, please try again later' },
-});
-
 // ─── Body Parsing ──────────────────────────────────────────────
 // Stripe webhooks need raw body
 app.use('/api/payments/webhook', express.raw({ type: 'application/json' }));
@@ -38,15 +46,67 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ─── Static Files ──────────────────────────────────────────────
-app.use('/uploads', express.static(path.join(__dirname, 'public/uploads')));
+app.get('/uploads/:filename', serveUploadedImage);
+app.use(
+  '/uploads',
+  express.static(uploadDir, {
+    fallthrough: false,
+    setHeaders(res) {
+      res.setHeader('X-Content-Type-Options', 'nosniff');
+      res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+      res.setHeader('Cache-Control', 'public, max-age=86400');
+    },
+  })
+);
 
 // ─── Health Check ──────────────────────────────────────────────
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', timestamp: new Date().toISOString(), service: 'bagimdan-api' });
+app.get('/health', async (req, res) => {
+  try {
+    await db.query('SELECT 1');
+    return res.json({
+      status: 'ok',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+      service: 'bagimdan-api',
+      marketplaceMode: commerceEnabled ? 'commerce' : 'listings',
+    });
+  } catch {
+    return res.status(503).json({
+      status: 'unavailable',
+      database: 'disconnected',
+      service: 'bagimdan-api',
+    });
+  }
 });
 
 // ─── Routes ────────────────────────────────────────────────────
-app.use('/api/auth', authLimiter, require('./routes/auth'));
+if (!commerceEnabled) {
+  const commerceUnavailable = (req, res) => {
+    res.status(410).json({
+      error: 'Online shopping is not available yet. Contact the seller directly from the listing.',
+      code: 'LISTINGS_ONLY',
+    });
+  };
+
+  app.use([
+    '/api/cart',
+    '/api/orders',
+    '/api/payments',
+    '/api/coupons',
+    '/api/tracking',
+    '/api/subscriptions',
+    '/api/pickup',
+    '/api/comparison',
+    '/api/gift-cards',
+    '/api/pre-orders',
+    '/api/customer-groups',
+    '/api/returns',
+    '/api/farmer/orders',
+    '/api/farmer/analytics',
+  ], commerceUnavailable);
+}
+
+app.use('/api/auth', require('./routes/auth'));
 app.use('/api/products', require('./routes/products'));
 app.use('/api/categories', require('./routes/categories'));
 app.use('/api/cart', require('./routes/cart'));
@@ -93,8 +153,20 @@ app.use((err, req, res, next) => {
 
 // ─── Start Server ──────────────────────────────────────────────
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
+const server = app.listen(PORT, '::', () => {
   console.log(`🌾 Bagimdan API running on port ${PORT}`);
 });
+
+const shutdown = (signal) => {
+  console.log(`${signal} received; shutting down gracefully`);
+  server.close(async () => {
+    await db.pool.end().catch(() => undefined);
+    process.exit(0);
+  });
+  setTimeout(() => process.exit(1), 25000).unref();
+};
+
+process.once('SIGTERM', () => shutdown('SIGTERM'));
+process.once('SIGINT', () => shutdown('SIGINT'));
 
 module.exports = app;

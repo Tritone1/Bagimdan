@@ -1,470 +1,201 @@
-# 🌾 Bagimdan - Azerbaijan Farmers Marketplace
+# Bağımdan
 
-**Connect farmers directly with buyers. No middlemen, fair prices, fresh produce.**
+Bağımdan is an Azerbaijan-focused agricultural advertising platform. Verified
+sellers publish farm-product listings and public contact details. Buyers browse
+without creating an account and contact sellers directly.
 
-![Status](https://img.shields.io/badge/status-production--ready-brightgreen)
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Platform](https://img.shields.io/badge/platform-Docker-blue)
+The current release intentionally does not provide checkout, card payments,
+orders, or product comparison.
 
----
+## Applications
 
-## 📋 Quick Links
+- `frontend-nextjs/` — Next.js web application with English, Azerbaijani, and
+  Russian routes.
+- `backend/` — Express API, seller authentication, admin moderation, secure
+  image uploads, and Gemini product validation.
+- `database/` — PostgreSQL 17 schema and idempotent migrations.
+- `mobile-expo/` — retained for possible future work; not part of the web
+  deployment.
 
-- 🚀 **Quick Start**: [QUICKSTART.md](QUICKSTART.md) - Get running in 3 minutes
-- 🔧 **Setup Guide**: [SETUP.md](SETUP.md) - Detailed setup for all options
-- 🐳 **Docker Info**: [DOCKER.md](DOCKER.md) - Complete Docker documentation
-- 📦 **Deployment**: [DEPLOYMENT.md](DEPLOYMENT.md) - Deploy to Railway
+## Local development
 
----
+Requirements: Node.js 20+, PostgreSQL 17, and npm.
 
-## ⚡ TL;DR - Start Now
-
-```bash
-# Install Docker first: https://www.docker.com/get-started
-
-cd Bagimdan
-docker-compose up -d
-
-# Wait 1 minute, then open:
-# Frontend:  http://localhost:3000
-# Backend:   http://localhost:5000
-# Database:  http://localhost:5050
-```
-
-Test account: `farmer@bagimdan.az` / `Farmer@bagimdan1`
-
-See [QUICKSTART.md](QUICKSTART.md) for more details.
-
----
-
-## 🎯 Features
-
-### For Farmers
-- 👤 Farm profile creation & management
-- 📦 Product listings with pricing & inventory
-- 📊 Analytics dashboard
-- 💰 Direct payments (no commission)
-- ⭐ Farmer ratings & reviews
-- 📍 Farm location & pickup details
-
-### For Buyers
-- 🔍 Product discovery & search
-- 🛒 Shopping cart & checkout
-- 💳 Secure Stripe payments
-- ❤️ Wishlist
-- 📦 Order tracking
-- 🔔 Notifications
-- ⭐ Product reviews
-
-### Platform Features
-- 🌐 Bilingual: English & Azerbaijani
-- 🤖 AI-powered chat assistant
-- 📧 Email notifications
-- 💾 Database backups
-- 🔐 Secure authentication (JWT)
-- 📊 Admin & farmer dashboards
-- 🛡️ CORS & security headers
-- ⚡ Rate limiting
-
----
-
-## 💻 Tech Stack
-
-| Layer | Technology |
-|-------|-----------|
-| **Frontend** | React 19 / Next.js 14 + TypeScript + Tailwind CSS |
-| **Backend** | Node.js + Express.js + PostgreSQL 17 |
-| **Database** | PostgreSQL (Local or Cloud) |
-| **Payment** | Stripe API |
-| **AI** | Google Gemini |
-| **Deployment** | Docker + Railway + Vercel |
-| **CI/CD** | GitHub Actions |
-
----
-
-## 📁 Project Structure
-
-```
-Bagimdan/
-├── frontend-nextjs/              # React/Next.js web app
-│   ├── app/                      # App router pages
-│   ├── components/               # Reusable components
-│   ├── context/                  # State management
-│   └── lib/                      # Utilities
-├── backend/                      # Express.js API
-│   ├── routes/                   # API endpoints
-│   ├── config/                   # Database connection
-│   ├── middleware/               # Auth, file upload
-│   └── public/uploads/           # Uploaded files
-├── database/                     # PostgreSQL scripts
-│   ├── schema.sql               # Table definitions
-│   ├── seed.js                  # Sample data
-│   └── migrate.js               # Migrations
-├── .github/workflows/            # GitHub Actions CI/CD
-├── docker-compose.yml            # Multi-service orchestration
-├── QUICKSTART.md                 # 3-minute quick start
-├── SETUP.md                      # Detailed setup guide
-├── DEPLOYMENT.md                 # Production deployment
-└── DOCKER.md                     # Docker documentation
-```
-
----
-
-## 🚀 Getting Started
-
-### Option 1: Docker (Recommended)
-Fastest way to run everything:
-
-```bash
-docker-compose up -d
-```
-
-See [QUICKSTART.md](QUICKSTART.md)
-
-### Option 2: Local Node + PostgreSQL
-Manual setup for development:
-
-```bash
-# Backend
+```powershell
 cd backend
-npm install
+npm ci
+npm run migrate
 npm run dev
+```
 
-# Frontend (new terminal)
+In a second terminal:
+
+```powershell
 cd frontend-nextjs
-npm install
+npm ci
 npm run dev
 ```
 
-See [SETUP.md](SETUP.md) for complete instructions
+Copy `backend/.env.example` to `backend/.env` and
+`frontend-nextjs/.env.local.example` to `frontend-nextjs/.env.local`, then
+provide the required local values. Real `.env` files are ignored by Git.
 
-### Option 3: Production Deployment
-Deploy to Railway cloud:
+## Administrator account
 
-See [DEPLOYMENT.md](DEPLOYMENT.md)
+There are no committed or universal administrator credentials. Create the
+initial administrator securely:
 
----
-
-## 🧪 Default Test Accounts
-
-After running `docker-compose up -d`, login with:
-
-| Role | Email | Password |
-|------|-------|----------|
-| Admin | admin@bagimdan.az | Admin@bagimdan1 |
-| Farmer | farmer@bagimdan.az | Farmer@bagimdan1 |
-| Buyer | buyer@bagimdan.az | Buyer@bagimdan1 |
-
----
-
-## 📊 Database Tables
-
-- **users** - User accounts (farmers, buyers, admins)
-- **farmer_profiles** - Extended farmer information
-- **products** - Product listings
-- **categories** - Product categories
-- **product_reviews** - Ratings & reviews
-- **orders** - Purchase orders
-- **cart** - Shopping carts
-- **wishlist** - Saved products
-- **notifications** - User notifications
-- **subscriptions** - Farm box subscriptions
-- And more...
-
-See `database/schema.sql` for full schema.
-
----
-
-## 🔌 API Endpoints
-
-Base URL: `http://localhost:5000`
-
-### Health Check
-```bash
-GET /health
+```powershell
+$env:ADMIN_EMAIL='your-admin-email@example.com'
+$env:ADMIN_PASSWORD='use-a-unique-strong-password'
+$env:ADMIN_FIRST_NAME='Your name'
+$env:ADMIN_LAST_NAME='Administrator'
+npm --prefix backend run admin:bootstrap
 ```
 
-### Authentication
-```bash
-POST /api/auth/register
-POST /api/auth/login
-POST /api/auth/refresh
-POST /api/auth/logout
+The password must contain at least 12 characters, uppercase and lowercase
+letters, a number, and a symbol. Sign in through `/en/login`, `/az/login`, or
+`/ru/login`; administrators are redirected to the admin dashboard.
+
+For local development only, the script can generate a temporary password:
+
+```powershell
+$env:ADMIN_EMAIL='your-admin-email@example.com'
+npm --prefix backend run admin:bootstrap -- --generate-password
 ```
 
-### Products
-```bash
-GET /api/products
-GET /api/products/:id
-POST /api/products (farmer)
-PUT /api/products/:id (farmer)
+Change a generated password immediately from **My Profile**.
+
+## Verification
+
+```powershell
+npm --prefix frontend-nextjs run lint
+npm --prefix frontend-nextjs run build
+npm --prefix backend run test:uploads
+npm --prefix backend run test:session-cookie
+npm --prefix backend run test:auth-moderation
+npm --prefix backend run test:listings
 ```
 
-### Orders
-```bash
-POST /api/orders
-GET /api/orders
-GET /api/orders/:id
+## Railway deployment (recommended for the first release)
+
+The repository contains separate Railway deployment configurations:
+
+- `/backend/railway.json` for the Express API and database migrations;
+- `/frontend-nextjs/railway.json` for the Next.js web service.
+
+Create one Railway project containing four resources:
+
+1. A PostgreSQL service named `Postgres`.
+2. A Bucket named `bagimdan-images`.
+3. A GitHub service named `bagimdan-api`.
+4. A second service from the same repository named `bagimdan-web`.
+
+Do not set a Root Directory for either GitHub service. Set **Config File Path**
+instead:
+
+- API: `/backend/railway.json`
+- Web: `/frontend-nextjs/railway.json`
+
+Set `PORT=5000` on `bagimdan-api`, generate a public domain only for
+`bagimdan-web`, and set these API variables:
+
+```dotenv
+NODE_ENV=production
+PORT=5000
+COMMERCE_ENABLED=false
+DATABASE_URL=${{Postgres.DATABASE_URL}}
+DB_POOL_MAX=20
+FRONTEND_URL=https://${{bagimdan-web.RAILWAY_PUBLIC_DOMAIN}}
+JWT_SECRET=generate-a-unique-random-value-of-at-least-32-characters
+JWT_REFRESH_SECRET=generate-a-different-random-value-of-at-least-32-characters
+JWT_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=30d
+REFRESH_COOKIE_SAME_SITE=lax
+REFRESH_COOKIE_SECURE=true
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+EMAIL_USER=your-email@gmail.com
+EMAIL_PASS=your-gmail-app-password
+EMAIL_FROM=Bağımdan <your-email@gmail.com>
+GEMINI_API_KEY=your-gemini-api-key
+GEMINI_MODERATION_MODEL=gemini-3.6-flash
+ADMIN_EMAIL=your-admin-email@example.com
+ADMIN_PASSWORD=your-unique-production-admin-password
+ADMIN_FIRST_NAME=Your-name
+ADMIN_LAST_NAME=Administrator
+STORAGE_DRIVER=s3
+MAX_FILE_SIZE=10485760
+MAX_IMAGE_PIXELS=40000000
+MAX_IMAGE_DIMENSION=2400
 ```
 
-### Farmers
-```bash
-GET /api/farmer/profile
-PUT /api/farmer/profile
-GET /api/farmer/products
-GET /api/farmer/orders
-GET /api/farmer/analytics
+In the Bucket credentials panel, use **Add to service / Auto-inject** to add
+the S3 credentials to `bagimdan-api`. The API expects `AWS_ENDPOINT_URL`,
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_S3_BUCKET_NAME`,
+`AWS_DEFAULT_REGION`, and `AWS_S3_URL_STYLE`.
+
+Set these variables on `bagimdan-web`:
+
+```dotenv
+NODE_ENV=production
+PORT=3000
+API_BACKEND_URL=http://${{bagimdan-api.RAILWAY_PRIVATE_DOMAIN}}:${{bagimdan-api.PORT}}
 ```
 
-See `backend/routes/` for all endpoints.
-
----
-
-## 🐳 Docker Commands
-
-```bash
-# Start all services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
-
-# Stop services
-docker-compose down
-
-# Stop and remove all data
-docker-compose down -v
-
-# Rebuild images
-docker-compose build --no-cache
-
-# View running services
-docker-compose ps
-```
-
-Full Docker guide: [DOCKER.md](DOCKER.md)
-
----
-
-## 🔧 Development
-
-### Backend Development
-```bash
-cd backend
-npm install
-npm run dev
-```
-- Hot reload with nodemon
-- Runs on http://localhost:5000
-- Database: PostgreSQL
-
-### Frontend Development
-```bash
-cd frontend-nextjs
-npm install
-npm run dev
-```
-- Hot reload with Next.js
-- Runs on http://localhost:3000
-- API calls to http://localhost:5000
-
-### Build Production
-```bash
-# Backend
-cd backend
-npm run build
-
-# Frontend
-cd frontend-nextjs
-npm run build
-```
-
----
-
-## 🚀 Deployment
-
-### Quick Deploy to Railway
-```bash
-npm install -g @railway/cli
-railway login
-railway init
-railway deploy
-```
-
-Full deployment guide: [DEPLOYMENT.md](DEPLOYMENT.md)
-
-### Environment Variables
-Copy `.env.example` to `.env` and fill in:
-- Database URL
-- JWT secrets
-- Stripe keys
-- Email credentials
-- Google Gemini API key
-
-See [DEPLOYMENT.md](DEPLOYMENT.md) for production values.
-
----
-
-## 🧪 Testing
-
-### API Testing
-```bash
-# Health check
-curl http://localhost:5000/health
-
-# Get categories
-curl http://localhost:5000/api/categories
-
-# Get products
-curl http://localhost:5000/api/products
-```
-
-### Frontend Testing
-- Open http://localhost:3000
-- Try language toggle (EN/AZ)
-- Browse products
-- Test search
-- Check farmer profiles
-
----
-
-## 📈 Performance
-
-- **Frontend**: Next.js optimizations, ISR, Image optimization
-- **Backend**: Connection pooling, rate limiting, compression
-- **Database**: Indexes on foreign keys, pagination
-- **Caching**: Browser caching, API response headers
-
----
-
-## 🔐 Security
-
-- ✅ JWT authentication
-- ✅ Password hashing (bcrypt)
-- ✅ CORS protection
-- ✅ Rate limiting
-- ✅ Helmet.js security headers
-- ✅ Input validation & sanitization
-- ✅ SQL injection prevention (parameterized queries)
-- ✅ HTTPS in production
-
----
-
-## 📞 Support
-
-### Documentation
-- [QUICKSTART.md](QUICKSTART.md) - Quick start guide
-- [SETUP.md](SETUP.md) - Detailed setup instructions
-- [DOCKER.md](DOCKER.md) - Docker documentation
-- [DEPLOYMENT.md](DEPLOYMENT.md) - Production deployment
-
-### Need Help?
-1. Check relevant documentation file above
-2. Check logs: `docker-compose logs -f`
-3. Review error messages carefully
-4. Check troubleshooting sections in docs
-
----
-
-## 📝 License
-
-This project is licensed under the MIT License.
-
----
-
-## 🌾 About
-
-Bagimdan ("From My Garden" in Azerbaijani) is a farmers marketplace connecting local farmers directly with buyers, eliminating middlemen and ensuring fair prices for fresh produce across Azerbaijan.
-
----
-
-## 🎯 Roadmap
-
-- ✅ Core marketplace features
-- ✅ Payment processing
-- ✅ Order management
-- ✅ Admin dashboard
-- 📅 Mobile app (React Native)
-- 📅 Video calls (farmer-buyer)
-- 📅 Supply chain tracking
-- 📅 Organic certification verification
-
----
-
-## 🤝 Contributing
-
-Contributions welcome! Please:
-1. Fork the repository
-2. Create a feature branch
-3. Commit changes
-4. Push to branch
-5. Open a Pull Request
-
----
-
-**Status: Production Ready** ✅
-
-Start building with Bagimdan today! 🚀
-
-See [QUICKSTART.md](QUICKSTART.md) to get started in 3 minutes.
-
-### Environment Variables
-
-**Backend** — copy `backend/.env.example` to `backend/.env` and fill in values.
-
-**Frontend** — copy `frontend-nextjs/.env.local.example` to `frontend-nextjs/.env.local` and fill in values.
-
-### Database Setup
-
-```bash
-# Run schema migration
-cd database
-node migrate.js
-
-# Seed sample data
-node seed.js
-```
-
-### Running Locally
-
-```bash
-# Terminal 1 — Backend
-cd backend
-npm run dev
-
-# Terminal 2 — Frontend
-cd frontend-nextjs
-npm run dev
-```
-
-- Backend: http://localhost:5000
-- Frontend: http://localhost:3000
-
-## Deployment
-
-### Railway (Backend + Database)
-1. Create a Railway project
-2. Add PostgreSQL plugin
-3. Deploy the `backend/` folder
-4. Set environment variables in Railway dashboard
-5. Run the schema migration
-
-### Vercel (Frontend)
-1. Connect GitHub repo to Vercel
-2. Set root directory to `frontend-nextjs/`
-3. Set environment variables in Vercel dashboard
-4. Deploy
-
-## Project Structure
-
-```
-Bagimdan/
-├── backend/           # Express.js API
-├── database/          # SQL schema, migrations, seeds
-├── frontend-nextjs/   # Next.js application
-└── docker-compose.yml # Local development
-```
-
-## License
-
-MIT
+Leave `NEXT_PUBLIC_API_URL` unset. The browser uses same-origin `/api` and
+`/uploads` URLs, while Next.js reaches the API over Railway's private network.
+
+The API pre-deploy step applies all PostgreSQL migrations and idempotently
+creates the administrator. It will refuse deployment if a required production
+secret, SMTP setting, Gemini key, or Bucket credential is missing.
+
+### Capacity note
+
+Ten thousand registered sellers is not itself a sizing guarantee. Traffic,
+listing count, images per listing, image size, search volume, and moderation
+frequency determine capacity. Railway Hobby is suitable for a controlled
+launch, not an assumed 10,000 simultaneously active sellers. Use the Bucket
+instead of a 5 GB volume, enable database and Bucket backups, set usage alerts,
+load-test realistic traffic, and move to Railway Pro before a large public
+launch. At that stage, add connection pooling, monitoring, caching, and
+multiple stateless API replicas.
+
+## Render deployment (alternative)
+
+The root `render.yaml` provisions:
+
+- a Next.js web service;
+- an Express API service;
+- PostgreSQL 17;
+- a persistent disk for uploaded seller and product images;
+- automatic database migrations;
+- one-time secure administrator creation;
+- generated access-token and refresh-token secrets.
+
+In Render, create a **Blueprint** from this GitHub repository. During the first
+sync, supply:
+
+- `FRONTEND_URL` — the final HTTPS URL of the `bagimdan-web` service;
+- `EMAIL_USER`, `EMAIL_PASS`, and `EMAIL_FROM`;
+- `GEMINI_API_KEY`;
+- `ADMIN_EMAIL` and a unique `ADMIN_PASSWORD`.
+
+Do not seed the production database. The migration already creates the
+controlled agricultural categories.
+
+The Blueprint uses paid services because uploaded images require a persistent
+disk and a production database should not expire. Render's free filesystem is
+ephemeral, and free Render PostgreSQL expires after 30 days.
+
+## Production behavior
+
+- Production startup fails safely if database, SMTP, Gemini, HTTPS frontend,
+  or secure authentication settings are missing.
+- Refresh tokens use secure HTTP-only cookies and are stored hashed in
+  PostgreSQL.
+- Uploaded images are signature-checked, decoded, resized, stripped of
+  metadata, and re-encoded to WebP.
+- New listings remain hidden until AI or administrator moderation approves
+  them.
+- Seller profiles appear publicly only after administrator approval.

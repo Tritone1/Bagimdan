@@ -1,20 +1,20 @@
 {
   "nav": {
     "home": "Home",
-    "products": "Products",
-    "farms": "Farms",
+    "products": "Listings",
+    "farms": "Sellers",
     "subscriptions": "Subscriptions",
     "cart": "Cart",
-    "wishlist": "Wishlist",
+    "wishlist": "Saved Listings",
     "orders": "Orders",
     "login": "Login",
     "register": "Register",
     "logout": "Logout",
     "dashboard": "Dashboard",
     "adminPanel": "Admin Panel",
-    "farmerDashboard": "Farmer Dashboard",
+    "farmerDashboard": "Seller Dashboard",
     "aiChat": "AI Assistant",
-    "search": "Search products..."
+    "search": "Search listings..."
   },
   "home": {
     "hero": {
@@ -38,7 +38,7 @@
     "weeklyDesc": "Subscribe to receive curated farm boxes"
   },
   "products": {
-    "title": "All Products",
+    "title": "Product Listings",
     "filter": "Filter",
     "sortBy": "Sort by",
     "sortRelevance": "Relevance",
@@ -53,8 +53,15 @@
     "addToWishlist": "Save",
     "unit": "per",
     "reviews": "reviews",
-    "noProducts": "No products found",
+    "noProducts": "No listings found",
     "loadMore": "Load More"
+    ,"filters": "Filters"
+    ,"clearAll": "Clear all"
+    ,"category": "Category"
+    ,"allCategories": "All categories"
+    ,"minPrice": "Minimum price (₼)"
+    ,"maxPrice": "Maximum price (₼)"
+    ,"only": "only"
   },
   "cart": {
     "title": "Your Cart",
@@ -101,7 +108,7 @@
     "phone": "Phone Number",
     "role": "I am a...",
     "buyer": "Buyer",
-    "farmer": "Farmer",
+    "farmer": "Seller",
     "farmName": "Farm Name",
     "farmLocation": "Farm Location",
     "loginBtn": "Sign In",
@@ -114,11 +121,11 @@
   },
   "farmer": {
     "dashboard": "Dashboard",
-    "myProducts": "My Products",
+    "myProducts": "My Listings",
     "myOrders": "My Orders",
     "analytics": "Analytics",
-    "farmProfile": "Farm Profile",
-    "addProduct": "Add Product",
+    "farmProfile": "Contact Profile",
+    "addProduct": "Add Listing",
     "totalRevenue": "Total Revenue",
     "totalOrders": "Total Orders",
     "totalProducts": "Total Products",
@@ -130,9 +137,9 @@
   "admin": {
     "dashboard": "Admin Dashboard",
     "users": "Users",
-    "farmers": "Farmers",
+    "farmers": "Sellers",
     "orders": "Orders",
-    "products": "Products",
+    "products": "Listings",
     "coupons": "Coupons",
     "promotions": "Promotions",
     "analytics": "Analytics",

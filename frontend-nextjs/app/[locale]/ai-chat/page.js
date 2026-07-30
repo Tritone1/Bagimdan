@@ -6,19 +6,18 @@ import { useAuth } from '../../../context/AuthContext';
 import Link from 'next/link';
 import { Send, Bot, User, Loader } from 'lucide-react';
 
-const SUGGESTIONS = [
-  "What dairy products are available?",
-  "Which products are organic?",
-  "What's in season right now?",
-  "Tell me about honey varieties",
-  "How do I store fresh vegetables?",
-];
+const copy = {
+  en: { greeting: "Hi! I'm your Bağımdan AI assistant 🌾 I can help you find fresh farm products and answer questions about seasonal availability. What would you like to know?", error: "Sorry, I couldn't process that. Please try again.", loginMessage: 'Please sign in to use the AI assistant', login: 'Sign in', title: 'Bağımdan AI Assistant', powered: 'Powered by Google Gemini', placeholder: 'Ask about products, recipes, farming...', suggestions: ['What dairy products are available?', 'Which products are organic?', "What is in season right now?", 'Tell me about honey varieties', 'How do I store fresh vegetables?'] },
+  az: { greeting: 'Salam! Mən Bağımdan AI köməkçisiyəm 🌾 Təzə ferma məhsullarını tapmağa və mövsümi mövcudluq barədə suallara cavab verməyə kömək edə bilərəm. Nə bilmək istəyirsiniz?', error: 'Sorğunuzu emal etmək mümkün olmadı. Yenidən cəhd edin.', loginMessage: 'AI köməkçidən istifadə etmək üçün daxil olun', login: 'Daxil ol', title: 'Bağımdan AI köməkçi', powered: 'Google Gemini ilə işləyir', placeholder: 'Məhsul, resept və əkinçilik barədə soruşun...', suggestions: ['Hansı süd məhsulları mövcuddur?', 'Hansı məhsullar orqanikdir?', 'Hazırda hansı məhsullar mövsümidir?', 'Bal növləri haqqında danış', 'Təzə tərəvəzləri necə saxlamalıyam?'] },
+  ru: { greeting: 'Здравствуйте! Я ИИ-помощник Bağımdan 🌾 Помогу найти свежие фермерские продукты и отвечу на вопросы о сезонности. Что вы хотите узнать?', error: 'Не удалось обработать запрос. Попробуйте ещё раз.', loginMessage: 'Войдите, чтобы использовать ИИ-помощника', login: 'Войти', title: 'ИИ-помощник Bağımdan', powered: 'Работает на Google Gemini', placeholder: 'Спросите о продуктах, рецептах или фермерстве...', suggestions: ['Какие молочные продукты доступны?', 'Какие продукты органические?', 'Что сейчас в сезоне?', 'Расскажи о сортах мёда', 'Как хранить свежие овощи?'] },
+};
 
 export default function AIChatPage() {
   const locale = useLocale();
+  const text = copy[locale] || copy.en;
   const { user } = useAuth();
   const [messages, setMessages] = useState([
-    { role: 'model', content: "Hi! I'm your Bagimdan AI assistant 🌾 I can help you find fresh farm products, answer questions about seasonal availability, and suggest recipes. What would you like to know?" }
+    { role: 'model', content: text.greeting }
   ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -43,7 +42,7 @@ export default function AIChatPage() {
       const { data } = await aiChatApi.send(message, history);
       setMessages(prev => [...prev, { role: 'model', content: data.response }]);
     } catch {
-      setMessages(prev => [...prev, { role: 'model', content: "Sorry, I couldn't process that. Please try again." }]);
+      setMessages(prev => [...prev, { role: 'model', content: text.error }]);
     } finally {
       setLoading(false);
     }
@@ -52,8 +51,8 @@ export default function AIChatPage() {
   if (!user) return (
     <div className="text-center py-16">
       <Bot className="w-12 h-12 text-gray-200 mx-auto mb-4" />
-      <p className="mb-4">Please login to use the AI assistant</p>
-      <Link href={`/${locale}/login`} className="btn-primary">Login</Link>
+      <p className="mb-4">{text.loginMessage}</p>
+      <Link href={`/${locale}/login`} className="btn-primary">{text.login}</Link>
     </div>
   );
 
@@ -64,8 +63,8 @@ export default function AIChatPage() {
         <div className="flex items-center gap-3 p-4 border-b border-gray-100 bg-primary-50">
           <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white">🌾</div>
           <div>
-            <p className="font-semibold text-gray-900">Bagimdan AI Assistant</p>
-            <p className="text-xs text-gray-500">Powered by Google Gemini</p>
+            <p className="font-semibold text-gray-900">{text.title}</p>
+            <p className="text-xs text-gray-500">{text.powered}</p>
           </div>
         </div>
 
@@ -95,7 +94,7 @@ export default function AIChatPage() {
         {/* Suggestions */}
         {messages.length <= 1 && (
           <div className="px-4 pb-2 flex flex-wrap gap-2">
-            {SUGGESTIONS.map((s, i) => (
+            {text.suggestions.map((s, i) => (
               <button key={i} onClick={() => sendMessage(s)} className="text-xs bg-primary-50 text-primary-700 px-3 py-1.5 rounded-full hover:bg-primary-100 transition-colors">
                 {s}
               </button>
@@ -109,7 +108,7 @@ export default function AIChatPage() {
             <input
               value={input}
               onChange={e => setInput(e.target.value)}
-              placeholder="Ask about products, recipes, farming..."
+              placeholder={text.placeholder}
               className="flex-1 input text-sm py-2.5"
               disabled={loading}
             />
