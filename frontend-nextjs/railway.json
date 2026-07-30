@@ -4,6 +4,7 @@
     "builder": "RAILPACK",
     "buildCommand": "npm ci --prefix frontend-nextjs && npm --prefix frontend-nextjs run build",
     "watchPatterns": [
+      "/package.json",
       "/frontend-nextjs/**"
     ]
   },

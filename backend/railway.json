@@ -4,6 +4,7 @@
     "builder": "RAILPACK",
     "buildCommand": "npm ci --prefix backend",
     "watchPatterns": [
+      "/package.json",
       "/backend/**",
       "/database/**"
     ]
