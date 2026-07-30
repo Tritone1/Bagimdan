@@ -1,0 +1,10 @@
+{
+  "name": "bagimdan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bagimdan agricultural listings platform",
+  "engines": {
+    "node": ">=20 <25"
+  },
+  "packageManager": "npm@10.9.2"
+}
