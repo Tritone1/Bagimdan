@@ -1,0 +1,73 @@
+{
+  "info": {
+    "name": "Bagimdan - Buy Requests",
+    "description": "Priority 1 buy-request creation, discovery, response, and owner visibility flow.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "buyerToken", "value": "" },
+    { "key": "sellerToken", "value": "" },
+    { "key": "categoryId", "value": "" },
+    { "key": "requestId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Create buy request",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{buyerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Looking for 100 kg of tomatoes\",\n  \"description\": \"Fresh tomatoes needed in Baku with delivery this week.\",\n  \"category_id\": \"{{categoryId}}\",\n  \"price\": 4.5,\n  \"stock_quantity\": 100,\n  \"unit\": \"kg\"\n}"
+        },
+        "url": "{{baseUrl}}/api/products/buy-request"
+      }
+    },
+    {
+      "name": "List buy requests",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/products?type=buy"
+      }
+    },
+    {
+      "name": "Seller responds",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{sellerToken}}" },
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quote_price\": 4.25,\n  \"message\": \"We can supply this quantity and arrange delivery this week.\"\n}"
+        },
+        "url": "{{baseUrl}}/api/products/{{requestId}}/respond"
+      }
+    },
+    {
+      "name": "Buyer views request and private responses",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{buyerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/products/{{requestId}}"
+      }
+    },
+    {
+      "name": "Seller response history",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{sellerToken}}" }
+        ],
+        "url": "{{baseUrl}}/api/products/buy-requests/my-responses"
+      }
+    }
+  ]
+}

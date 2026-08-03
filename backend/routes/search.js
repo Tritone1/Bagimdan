@@ -5,7 +5,7 @@ const db = require('../config/database');
 // GET /api/search?q=honey&category=...
 router.get('/', async (req, res) => {
   try {
-    const { q, category, min_price, max_price, is_organic, sort = 'relevance', page = 1, limit = 20 } = req.query;
+    const { q, category, min_price, max_price, is_organic, type, sort = 'relevance', page = 1, limit = 20 } = req.query;
     const parsedPage = Number.parseInt(page, 10);
     const parsedLimit = Number.parseInt(limit, 10);
     const safePage = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1;
@@ -19,6 +19,14 @@ router.get('/', async (req, res) => {
     const params = [`%${q}%`];
     let conditions = ["p.status = 'published'", '(p.name ILIKE $1 OR p.description ILIKE $1)'];
     let idx = 2;
+
+    if (type && !['buy', 'sell'].includes(String(type).toLowerCase())) {
+      return res.status(400).json({ error: 'type must be buy or sell' });
+    }
+    if (type) {
+      conditions.push(`p.listing_type = $${idx++}::listing_type`);
+      params.push(String(type).toUpperCase());
+    }
 
     if (category) { conditions.push(`c.slug = $${idx++}`); params.push(category); }
     if (min_price) {
@@ -53,13 +61,16 @@ router.get('/', async (req, res) => {
       `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
               c.name_ru as category_name_ru, c.slug as category_slug,
               fp.farm_name, fp.is_verified,
+              buyer.first_name || ' ' || buyer.last_name AS buyer_name,
+              (SELECT COUNT(*) FROM buy_request_responses brr WHERE brr.buy_request_id=p.id) AS response_count,
               COALESCE(AVG(r.rating),0) as avg_rating
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
+       LEFT JOIN users buyer ON buyer.id = p.buyer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved=true
        ${where}
-       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.is_verified
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.is_verified, buyer.first_name, buyer.last_name
        ORDER BY ${orderBy}
        LIMIT $${idx++} OFFSET $${idx++}`,
       params

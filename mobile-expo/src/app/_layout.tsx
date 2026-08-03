@@ -23,6 +23,7 @@ function AppStack() {
         <Stack.Screen name="auth/login" options={{ title: t('nav.signIn'), presentation: 'modal' }} />
         <Stack.Screen name="auth/register" options={{ title: t('nav.createAccount'), presentation: 'modal' }} />
         <Stack.Screen name="products/[id]" options={{ title: t('nav.listingDetails') }} />
+        <Stack.Screen name="buy-requests/new" options={{ title: t('nav.newListing') }} />
         <Stack.Screen name="seller/profile" options={{ title: t('nav.sellerContact') }} />
         <Stack.Screen name="seller/listings/index" options={{ title: t('nav.myListings') }} />
         <Stack.Screen name="seller/listings/new" options={{ title: t('nav.newListing') }} />

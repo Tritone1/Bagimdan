@@ -29,10 +29,13 @@ export type ProductImage = {
 export type Product = {
   id: string;
   product_id?: string;
-  farmer_id: string;
+  farmer_id?: string | null;
+  buyer_id?: string | null;
+  listing_type?: 'SELL' | 'BUY';
+  buyer_name?: string | null;
   name: string;
   description?: string | null;
-  price: string | number;
+  price?: string | number | null;
   sale_price?: string | number | null;
   stock_quantity?: number;
   unit?: string;
@@ -51,6 +54,26 @@ export type Product = {
   status?: 'draft' | 'published' | 'archived';
   created_at?: string;
   images?: ProductImage[];
+  available_until?: string | null;
+  response_count?: string | number;
+  responses?: BuyRequestResponse[];
+};
+
+export type BuyRequestResponse = {
+  id: string;
+  buy_request_id: string;
+  seller_id: string;
+  product_id?: string | null;
+  quote_price?: string | number | null;
+  message: string;
+  seller_name?: string | null;
+  seller_email?: string | null;
+  seller_phone?: string | null;
+  farm_name?: string | null;
+  farm_location?: string | null;
+  seller_verified?: boolean;
+  matched_product_name?: string | null;
+  created_at: string;
 };
 
 export type ProductList = {

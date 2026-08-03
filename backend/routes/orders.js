@@ -115,7 +115,7 @@ router.post('/create', authenticate, async (req, res) => {
               p.stock_quantity, p.farmer_id
        FROM cart_items ci
        JOIN products p ON p.id = ci.product_id
-       WHERE ci.user_id = $1 AND p.status = 'published'
+       WHERE ci.user_id = $1 AND p.status = 'published' AND p.listing_type = 'SELL'
        FOR UPDATE OF p`,
       [req.user.id]
     );

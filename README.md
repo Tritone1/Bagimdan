@@ -199,3 +199,17 @@ ephemeral, and free Render PostgreSQL expires after 30 days.
 - New listings remain hidden until AI or administrator moderation approves
   them.
 - Seller profiles appear publicly only after administrator approval.
+
+## Buy requests
+
+Bagimdan supports two parallel listing modes: seller-owned `SELL` advertisements and buyer-owned `BUY` requests. Migration `006_buy_requests.sql` adds buyer ownership, listing-type indexes, and seller responses while keeping commerce routes restricted to sell listings.
+
+| Method | Route | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/products/buy-request` | Authenticated user | Publish a buy request |
+| `GET` | `/api/products?type=buy` | Public | Browse buy requests |
+| `POST` | `/api/products/:id/respond` | Verified seller | Create or update a quote |
+| `GET` | `/api/products/:id` | Public / owner | Public detail; private responses only for the request owner |
+| `GET` | `/api/products/buy-requests/my-responses` | Verified seller | Track sent responses |
+
+The Next.js and Expo clients support request creation, filtering, details, and seller responses. Run `npm run migrate` and `npm run test:buy-requests` from `backend` to apply and audit the feature. A Postman collection is available at `backend/postman/Bagimdan-Buy-Requests.postman_collection.json`.

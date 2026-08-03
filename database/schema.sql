@@ -62,14 +62,23 @@ CREATE TABLE IF NOT EXISTS categories (
 );
 
 -- ─── Products ───────────────────────────────────────────────────
+DO $$
+BEGIN
+  CREATE TYPE listing_type AS ENUM ('SELL', 'BUY');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $$;
+
 CREATE TABLE IF NOT EXISTS products (
   id               UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  farmer_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  farmer_id        UUID REFERENCES users(id) ON DELETE CASCADE,
+  buyer_id         UUID REFERENCES users(id) ON DELETE CASCADE,
+  listing_type     listing_type NOT NULL DEFAULT 'SELL',
   category_id      UUID REFERENCES categories(id) ON DELETE SET NULL,
   name             VARCHAR(300) NOT NULL,
   slug             VARCHAR(320) UNIQUE NOT NULL,
   description      TEXT,
-  price            NUMERIC(10,2) NOT NULL CHECK (price >= 0),
+  price            NUMERIC(10,2) CHECK (price >= 0),
   sale_price       NUMERIC(10,2),
   sku              VARCHAR(100),
   stock_quantity   INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
@@ -86,7 +95,26 @@ CREATE TABLE IF NOT EXISTS products (
   status           VARCHAR(20) NOT NULL DEFAULT 'published'
                    CHECK (status IN ('draft','pending_review','published','rejected','archived')),
   created_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  updated_at       TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT products_listing_owner_check CHECK (
+    (listing_type = 'SELL' AND farmer_id IS NOT NULL AND buyer_id IS NULL)
+    OR
+    (listing_type = 'BUY' AND buyer_id IS NOT NULL AND farmer_id IS NULL)
+  )
+);
+
+CREATE TABLE IF NOT EXISTS buy_request_responses (
+  id              UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  buy_request_id  UUID NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  seller_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  product_id      UUID REFERENCES products(id) ON DELETE SET NULL,
+  quote_price     NUMERIC(10,2) CHECK (quote_price > 0),
+  message         TEXT NOT NULL CHECK (char_length(trim(message)) >= 10),
+  status          VARCHAR(20) NOT NULL DEFAULT 'active'
+                  CHECK (status IN ('active','accepted','declined','withdrawn')),
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  UNIQUE (buy_request_id, seller_id)
 );
 
 CREATE TABLE IF NOT EXISTS product_images (
@@ -363,6 +391,10 @@ CREATE TABLE IF NOT EXISTS ai_chat_history (
 CREATE INDEX IF NOT EXISTS idx_products_farmer ON products(farmer_id);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
 CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
+CREATE INDEX IF NOT EXISTS idx_buy_request_responses_request
+  ON buy_request_responses(buy_request_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_buy_request_responses_seller
+  ON buy_request_responses(seller_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_products_name_search ON products USING gin(to_tsvector('english', name || ' ' || COALESCE(description,'')));
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status);

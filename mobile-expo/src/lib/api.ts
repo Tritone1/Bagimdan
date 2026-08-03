@@ -115,9 +115,21 @@ export const api = {
   products: {
     list: (params: Record<string, string | number | boolean | undefined> = {}) =>
       request<ProductList>(`/api/products${queryString(params)}`),
-    get: (id: string) => request<Product>(`/api/products/${id}`),
+    get: (id: string) => request<Product>(`/api/products/${id}`, { authenticated: true }),
     create: (payload: Record<string, unknown>) =>
       request<Product>('/api/products', { method: 'POST', body: payload, authenticated: true }),
+    createBuyRequest: (payload: Record<string, unknown>) =>
+      request<Product>('/api/products/buy-request', {
+        method: 'POST',
+        body: payload,
+        authenticated: true,
+      }),
+    respondToBuyRequest: (id: string, payload: Record<string, unknown>) =>
+      request(`/api/products/${id}/respond`, {
+        method: 'POST',
+        body: payload,
+        authenticated: true,
+      }),
     update: (id: string, payload: Record<string, unknown>) =>
       request<Product>(`/api/products/${id}`, {
         method: 'PUT',

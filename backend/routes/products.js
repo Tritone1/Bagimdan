@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const db = require('../config/database');
-const { authenticate, requireFarmer, requireAdmin } = require('../middleware/auth');
+const { authenticate, optionalAuthenticate, requireFarmer } = require('../middleware/auth');
 const { moderateProduct } = require('../services/productModeration');
 
 // GET /api/products — list with filters & pagination
@@ -9,7 +9,8 @@ router.get('/', async (req, res) => {
   try {
     const {
       page = 1, limit = 20, category, farmer_id, search,
-      min_price, max_price, is_organic, is_seasonal, sort = 'created_at', order = 'DESC'
+      min_price, max_price, is_organic, is_seasonal, type,
+      sort = 'created_at', order = 'DESC'
     } = req.query;
 
     const parsedPage = Number.parseInt(page, 10);
@@ -26,6 +27,14 @@ router.get('/', async (req, res) => {
     let conditions = ["p.status = 'published'"];
     const params = [];
     let paramIdx = 1;
+
+    if (type && !['buy', 'sell'].includes(String(type).toLowerCase())) {
+      return res.status(400).json({ error: 'type must be buy or sell' });
+    }
+    if (type) {
+      conditions.push(`p.listing_type = $${paramIdx++}::listing_type`);
+      params.push(String(type).toUpperCase());
+    }
 
     if (category) {
       conditions.push(`c.slug = $${paramIdx++}`);
@@ -76,15 +85,18 @@ router.get('/', async (req, res) => {
               c.name_ru as category_name_ru, c.slug as category_slug,
               fp.farm_name, fp.farm_location, fp.is_verified as farm_verified,
               u.first_name || ' ' || u.last_name as farmer_name,
+              buyer.first_name || ' ' || buyer.last_name as buyer_name,
+              (SELECT COUNT(*) FROM buy_request_responses brr WHERE brr.buy_request_id=p.id) as response_count,
               COALESCE(AVG(r.rating), 0) as avg_rating,
               COUNT(DISTINCT r.id) as review_count
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN users u ON u.id = p.farmer_id
+       LEFT JOIN users buyer ON buyer.id = p.buyer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        ${where}
-       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.farm_location, fp.is_verified, u.first_name, u.last_name
+       GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.farm_location, fp.is_verified, u.first_name, u.last_name, buyer.first_name, buyer.last_name
        ORDER BY p.${sortColumn} ${sortOrder}
        LIMIT $${paramIdx++} OFFSET $${paramIdx++}`,
       params
@@ -116,7 +128,7 @@ router.get('/featured', async (req, res) => {
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
-       WHERE p.status = 'published' AND p.is_featured = true
+       WHERE p.status = 'published' AND p.listing_type = 'SELL' AND p.is_featured = true
        GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name
        ORDER BY p.created_at DESC LIMIT 12`
     );
@@ -126,8 +138,88 @@ router.get('/featured', async (req, res) => {
   }
 });
 
+// POST /api/products/buy-request — create a buyer-owned request
+router.post('/buy-request', authenticate, async (req, res) => {
+  const { name, description, category_id, price, stock_quantity, unit, available_until } = req.body;
+  const parsedPrice = price === undefined || price === '' || price === null ? null : Number(price);
+  const parsedQuantity = stock_quantity === undefined || stock_quantity === ''
+    ? 0
+    : Number(stock_quantity);
+
+  if (!name?.trim() || name.trim().length > 300) {
+    return res.status(400).json({ error: 'A request title is required (maximum 300 characters)' });
+  }
+  if (!description?.trim() || description.trim().length < 10) {
+    return res.status(400).json({ error: 'Describe what you need in at least 10 characters' });
+  }
+  if (!category_id) {
+    return res.status(400).json({ error: 'Choose an agricultural product category' });
+  }
+  if (parsedPrice !== null && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
+    return res.status(400).json({ error: 'Target price must be a positive number' });
+  }
+  if (!Number.isInteger(parsedQuantity) || parsedQuantity < 0) {
+    return res.status(400).json({ error: 'Requested quantity must be a non-negative whole number' });
+  }
+  if (available_until && Number.isNaN(Date.parse(available_until))) {
+    return res.status(400).json({ error: 'Needed-by date must be valid' });
+  }
+
+  try {
+    const category = await db.query(
+      'SELECT id FROM categories WHERE id=$1 AND is_active=true',
+      [category_id]
+    );
+    if (!category.rows[0]) {
+      return res.status(400).json({ error: 'Choose a valid agricultural product category' });
+    }
+
+    const slugBase = name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'buy-request';
+    const slug = `${slugBase}-${Date.now()}`;
+    const { rows } = await db.query(
+      `INSERT INTO products
+         (buyer_id, listing_type, name, slug, description, price, stock_quantity,
+          unit, category_id, available_until, status)
+       VALUES ($1,'BUY',$2,$3,$4,$5,$6,$7,$8,$9,'published')
+       RETURNING *`,
+      [
+        req.user.id, name.trim(), slug, description.trim(), parsedPrice,
+        parsedQuantity, unit || 'kg', category_id, available_until || null,
+      ]
+    );
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to create buy request' });
+  }
+});
+
+// GET /api/products/buy-requests/my-responses — seller response history
+router.get('/buy-requests/my-responses', authenticate, requireFarmer, async (req, res) => {
+  try {
+    const { rows } = await db.query(
+      `SELECT brr.*, request.name AS request_name, request.description AS request_description,
+              request.price AS target_price, request.unit, request.stock_quantity,
+              request.status AS request_status, request.available_until,
+              buyer.first_name || ' ' || buyer.last_name AS buyer_name,
+              matched.name AS matched_product_name
+       FROM buy_request_responses brr
+       JOIN products request ON request.id=brr.buy_request_id AND request.listing_type='BUY'
+       JOIN users buyer ON buyer.id=request.buyer_id
+       LEFT JOIN products matched ON matched.id=brr.product_id
+       WHERE brr.seller_id=$1
+       ORDER BY brr.created_at DESC`,
+      [req.user.id]
+    );
+    return res.json({ responses: rows });
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to fetch responses' });
+  }
+});
+
 // GET /api/products/:id
-router.get('/:id', async (req, res) => {
+router.get('/:id', optionalAuthenticate, async (req, res) => {
   try {
     const { rows } = await db.query(
       `SELECT p.*, c.name as category_name, c.name_az as category_name_az,
@@ -136,16 +228,21 @@ router.get('/:id', async (req, res) => {
               fp.profile_image as farm_image, fp.certifications, fp.opening_hours, fp.social_media,
               u.id as farmer_user_id, u.first_name || ' ' || u.last_name as farmer_name,
               u.email as contact_email, u.phone as contact_phone,
+              buyer.id as buyer_user_id,
+              buyer.first_name || ' ' || buyer.last_name as buyer_name,
+              (SELECT COUNT(*) FROM buy_request_responses brr WHERE brr.buy_request_id=p.id) as response_count,
               COALESCE(AVG(r.rating), 0) as avg_rating, COUNT(DISTINCT r.id) as review_count
        FROM products p
        LEFT JOIN categories c ON c.id = p.category_id
        LEFT JOIN farmer_profiles fp ON fp.user_id = p.farmer_id
        LEFT JOIN users u ON u.id = p.farmer_id
+       LEFT JOIN users buyer ON buyer.id = p.buyer_id
        LEFT JOIN product_reviews r ON r.product_id = p.id AND r.is_approved = true
        WHERE p.id = $1 AND p.status = 'published'
        GROUP BY p.id, c.name, c.name_az, c.name_ru, c.slug, fp.farm_name, fp.farm_location, fp.farm_description,
                 fp.is_verified, fp.profile_image, fp.certifications, fp.opening_hours, fp.social_media,
-                u.id, u.first_name, u.last_name, u.email, u.phone`,
+                u.id, u.first_name, u.last_name, u.email, u.phone,
+                buyer.id, buyer.first_name, buyer.last_name`,
       [req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Product not found' });
@@ -157,9 +254,82 @@ router.get('/:id', async (req, res) => {
     );
     rows[0].images = images.rows;
 
+    if (rows[0].listing_type === 'BUY' && req.user?.id === rows[0].buyer_id) {
+      const responses = await db.query(
+        `SELECT brr.*, seller.first_name || ' ' || seller.last_name AS seller_name,
+                seller.email AS seller_email, seller.phone AS seller_phone,
+                fp.farm_name, fp.farm_location, fp.is_verified AS seller_verified,
+                matched.name AS matched_product_name, matched.image_url AS matched_product_image
+         FROM buy_request_responses brr
+         JOIN users seller ON seller.id=brr.seller_id
+         LEFT JOIN farmer_profiles fp ON fp.user_id=brr.seller_id
+         LEFT JOIN products matched ON matched.id=brr.product_id
+         WHERE brr.buy_request_id=$1 AND brr.status <> 'withdrawn'
+         ORDER BY brr.created_at DESC`,
+        [req.params.id]
+      );
+      rows[0].responses = responses.rows;
+    }
+
     res.json(rows[0]);
   } catch (err) {
     res.status(500).json({ error: 'Failed to fetch product' });
+  }
+});
+
+// POST /api/products/:id/respond — one active quote per seller and request
+router.post('/:id/respond', authenticate, requireFarmer, async (req, res) => {
+  const { message, quote_price, product_id } = req.body;
+  const parsedQuote = quote_price === undefined || quote_price === '' || quote_price === null
+    ? null
+    : Number(quote_price);
+
+  if (!message?.trim() || message.trim().length < 10) {
+    return res.status(400).json({ error: 'Write a response of at least 10 characters' });
+  }
+  if (parsedQuote !== null && (!Number.isFinite(parsedQuote) || parsedQuote <= 0)) {
+    return res.status(400).json({ error: 'Quote price must be a positive number' });
+  }
+
+  try {
+    const request = await db.query(
+      `SELECT id, buyer_id FROM products
+       WHERE id=$1 AND listing_type='BUY' AND status='published'`,
+      [req.params.id]
+    );
+    if (!request.rows[0]) return res.status(404).json({ error: 'Buy request not found' });
+    if (request.rows[0].buyer_id === req.user.id) {
+      return res.status(400).json({ error: 'You cannot respond to your own buy request' });
+    }
+
+    if (product_id) {
+      const matchedProduct = await db.query(
+        `SELECT id FROM products
+         WHERE id=$1 AND farmer_id=$2 AND listing_type='SELL' AND status='published'`,
+        [product_id, req.user.id]
+      );
+      if (!matchedProduct.rows[0]) {
+        return res.status(400).json({ error: 'Choose one of your published sell listings' });
+      }
+    }
+
+    const { rows } = await db.query(
+      `INSERT INTO buy_request_responses
+         (buy_request_id, seller_id, product_id, quote_price, message)
+       VALUES ($1,$2,$3,$4,$5)
+       ON CONFLICT (buy_request_id, seller_id) DO UPDATE SET
+         product_id=EXCLUDED.product_id,
+         quote_price=EXCLUDED.quote_price,
+         message=EXCLUDED.message,
+         status='active',
+         updated_at=NOW()
+       RETURNING *`,
+      [req.params.id, req.user.id, product_id || null, parsedQuote, message.trim()]
+    );
+    return res.status(201).json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ error: 'Failed to respond to buy request' });
   }
 });
 

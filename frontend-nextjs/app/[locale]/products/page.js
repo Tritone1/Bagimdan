@@ -17,6 +17,8 @@ import {
   Milk,
   Package,
   Sprout,
+  ShoppingBasket,
+  Store,
   Wheat,
   X,
   ChevronDown,
@@ -65,6 +67,7 @@ export default function ProductsPage() {
 
   const [filters, setFilters] = useState({
     category: searchParams.get('category') || '',
+    type: searchParams.get('type') || '',
     min_price: searchParams.get('min_price') || '',
     max_price: searchParams.get('max_price') || '',
     is_organic: searchParams.get('is_organic') || '',
@@ -101,7 +104,7 @@ export default function ProductsPage() {
   };
 
   const clearFilters = () => {
-    setFilters({ category: '', min_price: '', max_price: '', is_organic: '', is_seasonal: '', sort: 'created_at', order: 'DESC', page: 1 });
+    setFilters({ category: '', type: '', min_price: '', max_price: '', is_organic: '', is_seasonal: '', sort: 'created_at', order: 'DESC', page: 1 });
   };
 
   return (
@@ -218,6 +221,23 @@ export default function ProductsPage() {
             );
           })}
         </div>
+      </div>
+
+      <div className="mb-6 grid grid-cols-3 rounded-2xl border border-gray-200 bg-white p-1 shadow-sm">
+        {[
+          { value: '', label: locale === 'az' ? 'Hamısı' : locale === 'ru' ? 'Все' : 'All listings', Icon: LayoutGrid },
+          { value: 'sell', label: locale === 'az' ? 'Satış elanları' : locale === 'ru' ? 'Продают' : 'For sale', Icon: Store },
+          { value: 'buy', label: locale === 'az' ? 'Alış sorğuları' : locale === 'ru' ? 'Запросы' : 'Buy requests', Icon: ShoppingBasket },
+        ].map(({ value, label, Icon }) => (
+          <button
+            key={value || 'all'}
+            type="button"
+            onClick={() => setFilter('type', value)}
+            className={`flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-xs font-bold sm:text-sm ${filters.type === value ? 'bg-primary-700 text-white shadow-sm' : 'text-gray-600 hover:bg-gray-50'}`}
+          >
+            <Icon className="h-4 w-4" /> <span className="truncate">{label}</span>
+          </button>
+        ))}
       </div>
 
       {/* Products grid */}

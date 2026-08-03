@@ -13,6 +13,7 @@ import {
   Search,
   ShieldCheck,
   Sprout,
+  ShoppingBasket,
   UserRound,
 } from 'lucide-react';
 
@@ -23,6 +24,7 @@ const content = {
     intro: 'Bağımdan gives local farmers and agricultural producers a clear place to present their products, location and contact details. Interested buyers contact the seller directly.',
     browse: 'Browse real listings',
     join: 'Create a seller profile',
+    postRequest: "Post what you're looking for",
     disclosure: 'No checkout, commission or online payment. Price, availability, delivery and payment are agreed directly with the seller.',
     platformType: 'This is currently a trusted contact and advertising platform—not a checkout or payment service.',
     howEyebrow: 'Simple and transparent',
@@ -67,6 +69,7 @@ const content = {
     intro: 'Bağımdan yerli fermerlərə və kənd təsərrüfatı istehsalçılarına məhsullarını, yerləşdiyi rayonu və əlaqə məlumatlarını aydın şəkildə təqdim etmək imkanı verir. Maraqlanan alıcı satıcı ilə birbaşa əlaqə saxlayır.',
     browse: 'Real elanlara bax',
     join: 'Satıcı profili yarat',
+    postRequest: 'Axtardığınızı elan edin',
     disclosure: 'Onlayn sifariş, komissiya və ödəniş yoxdur. Qiymət, mövcudluq, çatdırılma və ödəniş satıcı ilə birbaşa razılaşdırılır.',
     platformType: 'Bu, hazırda satış və ödəniş sistemi deyil — etibarlı əlaqə və elan platformasıdır.',
     howEyebrow: 'Sadə və şəffaf',
@@ -111,6 +114,7 @@ const content = {
     intro: 'Bağımdan даёт местным фермерам и сельскохозяйственным производителям удобное место для представления продуктов, региона и контактных данных. Покупатели связываются с продавцом напрямую.',
     browse: 'Смотреть объявления',
     join: 'Создать профиль продавца',
+    postRequest: 'Опубликовать запрос',
     disclosure: 'Нет онлайн-заказов, комиссии или оплаты. Цена, наличие, доставка и оплата согласовываются напрямую с продавцом.',
     platformType: 'Сейчас это надёжная платформа контактов и объявлений, а не сервис оплаты.',
     howEyebrow: 'Просто и прозрачно',
@@ -174,6 +178,9 @@ export default function HomePage() {
               {text.intro}
             </p>
             <div className="mt-8 flex flex-col sm:flex-row gap-3">
+              <Link href={`/${locale}/buy-requests/new`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e8a020] px-6 py-3.5 font-bold text-[#162b19] hover:bg-[#f0b13c]">
+                <ShoppingBasket className="w-5 h-5" /> {text.postRequest}
+              </Link>
               <Link href={`/${locale}/products`} className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#e8a020] px-6 py-3.5 font-bold text-[#162b19] hover:bg-[#f0b13c]">
                 <Search className="w-5 h-5" /> {text.browse}
               </Link>

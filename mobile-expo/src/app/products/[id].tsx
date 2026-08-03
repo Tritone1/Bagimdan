@@ -7,6 +7,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -83,6 +84,10 @@ export default function ProductDetailsScreen() {
         <AppButton title={t('common.goBack')} onPress={() => router.back()} />
       </View>
     );
+  }
+
+  if (product.listing_type === 'BUY') {
+    return <BuyRequestDetails product={product} reload={load} />;
   }
 
   const price = product.sale_price || product.price;
@@ -192,6 +197,110 @@ export default function ProductDetailsScreen() {
     </ScrollView>
   );
 }
+
+function BuyRequestDetails({ product, reload }: { product: Product; reload: () => Promise<void> }) {
+  const { user } = useAuth();
+  const { language, unitName } = useLanguage();
+  const text = language === 'az' ? {
+    badge: 'ALIŞ SORĞUSU', by: 'Alıcı', target: 'Hədəf qiymət', flexible: 'Təkliflərə açıq',
+    quantity: 'Tələb olunan miqdar', deadline: 'Lazım olan tarix', responses: 'Satıcı cavabları', empty: 'Hələ cavab yoxdur.',
+    respond: 'Təklif göndər', quote: 'Qiymətiniz (istəyə bağlı)', message: 'Məhsul, keyfiyyət və çatdırılma şərtlərini yazın',
+    send: 'Təklif göndər', sent: 'Təklif göndərildi', failed: 'Təklif göndərilə bilmədi',
+    sellerLogin: 'Cavab vermək üçün satıcı hesabı ilə daxil olun.', signIn: 'Daxil ol', private: 'Tam cavabları və əlaqə məlumatlarını yalnız sorğunun sahibi görür.',
+  } : {
+    badge: 'BUY REQUEST', by: 'Buyer', target: 'Target price', flexible: 'Open to offers',
+    quantity: 'Requested quantity', deadline: 'Needed by', responses: 'Seller responses', empty: 'No responses yet.',
+    respond: 'Send an offer', quote: 'Your price (optional)', message: 'Describe the product, quality, and delivery terms',
+    send: 'Send offer', sent: 'Offer sent', failed: 'Could not send offer',
+    sellerLogin: 'Sign in with a seller account to respond.', signIn: 'Sign in', private: 'Only the request owner sees full responses and seller contact details.',
+  };
+  const [quote, setQuote] = useState('');
+  const [message, setMessage] = useState('');
+  const [sending, setSending] = useState(false);
+  const isOwner = user?.id === product.buyer_id;
+
+  const send = async () => {
+    if (message.trim().length < 10) {
+      Alert.alert(text.failed, text.message);
+      return;
+    }
+    setSending(true);
+    try {
+      await api.products.respondToBuyRequest(product.id, { quote_price: quote, message });
+      setMessage('');
+      Alert.alert(text.sent);
+      await reload();
+    } catch (error) {
+      Alert.alert(text.failed, error instanceof Error ? error.message : '');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={buyStyles.content} keyboardShouldPersistTaps="handled">
+      <View style={buyStyles.hero}>
+        <Text style={buyStyles.heroIcon}>🔎</Text>
+        <Text style={buyStyles.badge}>{text.badge}</Text>
+      </View>
+      <View style={buyStyles.heading}>
+        <Text style={styles.title}>{product.name}</Text>
+        <Text style={styles.body}>{text.by}: {product.buyer_name}</Text>
+      </View>
+      <View style={[uiStyles.card, styles.section]}>
+        <Text style={styles.body}>{product.description}</Text>
+      </View>
+      <View style={buyStyles.metrics}>
+        <View style={buyStyles.metric}><Text style={buyStyles.metricLabel}>{text.target}</Text><Text style={buyStyles.metricValue}>{product.price == null ? text.flexible : `₼${Number(product.price).toFixed(2)} / ${unitName(product.unit)}`}</Text></View>
+        {product.stock_quantity ? <View style={buyStyles.metric}><Text style={buyStyles.metricLabel}>{text.quantity}</Text><Text style={buyStyles.metricValue}>{product.stock_quantity} {unitName(product.unit)}</Text></View> : null}
+        {product.available_until ? <View style={buyStyles.metric}><Text style={buyStyles.metricLabel}>{text.deadline}</Text><Text style={buyStyles.metricValue}>{new Date(product.available_until).toLocaleDateString()}</Text></View> : null}
+      </View>
+
+      {isOwner ? (
+        <View style={[uiStyles.card, styles.section]}>
+          <Text style={uiStyles.sectionTitle}>{text.responses} ({product.response_count || 0})</Text>
+          {!product.responses?.length ? <Text style={styles.body}>{text.empty}</Text> : product.responses.map(response => (
+            <View key={response.id} style={buyStyles.response}>
+              <View style={buyStyles.responseHeader}><Text style={buyStyles.responseSeller}>{response.farm_name || response.seller_name}</Text>{response.quote_price ? <Text style={buyStyles.responsePrice}>₼{Number(response.quote_price).toFixed(2)}</Text> : null}</View>
+              <Text style={styles.body}>{response.message}</Text>
+              {response.seller_phone ? <AppButton title={response.seller_phone} onPress={() => openExternal(`tel:${response.seller_phone}`, text.failed, '')} /> : null}
+              {response.seller_email ? <AppButton title={response.seller_email} variant="ghost" onPress={() => openExternal(`mailto:${response.seller_email}`, text.failed, '')} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : user?.role === 'farmer' ? (
+        <View style={[uiStyles.card, styles.section]}>
+          <Text style={uiStyles.sectionTitle}>{text.respond}</Text>
+          <TextInput value={quote} onChangeText={setQuote} keyboardType="decimal-pad" placeholder={text.quote} placeholderTextColor={colors.textMuted} style={buyStyles.input} />
+          <TextInput value={message} onChangeText={setMessage} multiline placeholder={text.message} placeholderTextColor={colors.textMuted} style={[buyStyles.input, buyStyles.textarea]} />
+          <AppButton title={text.send} onPress={send} loading={sending} />
+        </View>
+      ) : !user ? (
+        <View style={[uiStyles.card, styles.section]}><Text style={styles.body}>{text.sellerLogin}</Text><AppButton title={text.signIn} onPress={() => router.push('/auth/login')} /></View>
+      ) : null}
+
+      <Text style={styles.disclaimer}>{text.private}</Text>
+    </ScrollView>
+  );
+}
+
+const buyStyles = StyleSheet.create({
+  content: { paddingBottom: 40 },
+  hero: { height: 210, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFF3D6', gap: 10 },
+  heroIcon: { fontSize: 54 },
+  badge: { color: '#704600', fontSize: 13, fontWeight: '900', letterSpacing: 1 },
+  heading: { padding: 18, gap: 7 },
+  metrics: { margin: 18, marginBottom: 6, gap: 10 },
+  metric: { minHeight: 60, borderRadius: 14, padding: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  metricLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+  metricValue: { color: colors.text, fontSize: 17, fontWeight: '800', marginTop: 4 },
+  response: { gap: 10, paddingTop: 14, marginTop: 4, borderTopWidth: 1, borderTopColor: colors.border },
+  responseHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  responseSeller: { flex: 1, color: colors.text, fontSize: 16, fontWeight: '800' },
+  responsePrice: { color: colors.primaryDark, fontSize: 18, fontWeight: '900' },
+  input: { minHeight: 50, borderWidth: 1, borderColor: colors.border, borderRadius: 13, backgroundColor: colors.surface, color: colors.text, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  textarea: { minHeight: 120, textAlignVertical: 'top' },
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },

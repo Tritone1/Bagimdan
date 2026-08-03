@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { Loader, Upload } from 'lucide-react';
+import Link from 'next/link';
+import { Loader, ShoppingBasket, Store, Upload } from 'lucide-react';
 import toast from 'react-hot-toast';
 import api, { categories as categoriesApi, products as productsApi } from '../../../../../lib/api';
 import { localizedCategory } from '../../../../../lib/localization';
@@ -45,6 +46,8 @@ const copy = {
     approved: 'The agricultural product check passed and your listing is published.',
     rejected: 'The listing did not pass the agricultural product check.',
     pending: 'Your listing remains hidden while its information and photo are reviewed.',
+    sellTab: 'I am selling',
+    buyTab: 'I am looking for',
   },
   az: {
     title: 'Məhsul elanı yaradın',
@@ -81,6 +84,8 @@ const copy = {
     approved: 'Kənd təsərrüfatı məhsulu yoxlamadan keçdi və elanınız dərc edildi.',
     rejected: 'Elan kənd təsərrüfatı məhsulu yoxlamasından keçmədi.',
     pending: 'Məlumat və şəkil yoxlanılan müddətdə elanınız gizli saxlanılır.',
+    sellTab: 'Satıram',
+    buyTab: 'Axtarıram',
   },
   ru: {
     title: 'Создать объявление о продукте',
@@ -117,6 +122,8 @@ const copy = {
     approved: 'Продукт прошёл проверку, и объявление опубликовано.',
     rejected: 'Объявление не прошло проверку сельскохозяйственного продукта.',
     pending: 'Объявление скрыто, пока информация и фотография проходят проверку.',
+    sellTab: 'Продаю',
+    buyTab: 'Ищу',
   },
 };
 
@@ -230,6 +237,14 @@ export default function NewProductPage() {
 
   return (
     <div className="max-w-2xl mx-auto px-4 py-8">
+      <div className="mb-6 grid grid-cols-2 rounded-2xl bg-gray-100 p-1">
+        <span className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-3 text-sm font-bold text-primary-800 shadow-sm">
+          <Store className="h-4 w-4" /> {text.sellTab}
+        </span>
+        <Link href={`/${locale}/buy-requests/new`} className="flex min-h-11 items-center justify-center gap-2 rounded-xl px-3 text-sm font-bold text-gray-600 hover:bg-white">
+          <ShoppingBasket className="h-4 w-4" /> {text.buyTab}
+        </Link>
+      </div>
       <h1 className="text-2xl font-bold mb-2">{text.title}</h1>
       <p className="text-sm text-gray-600 mb-6">{text.subtitle}</p>
       <div className="mb-6 rounded-xl border border-blue-200 bg-blue-50 p-4 text-sm leading-6 text-blue-900">

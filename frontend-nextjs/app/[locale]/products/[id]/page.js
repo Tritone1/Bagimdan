@@ -13,12 +13,17 @@ import {
   Mail,
   MapPin,
   MessageCircle,
+  Loader,
+  PackageSearch,
   Phone,
+  Send,
   ShieldCheck,
   Star,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { mediaUrl, products as productsApi, reviews as reviewsApi } from '../../../../lib/api';
+import toast from 'react-hot-toast';
+import { useAuth } from '../../../../context/AuthContext';
+import { farmer as farmerApi, mediaUrl, products as productsApi, reviews as reviewsApi } from '../../../../lib/api';
 import { dateLocale, localizedUnit } from '../../../../lib/localization';
 
 const phoneHref = (phone) => String(phone || '').replace(/[^\d+]/g, '');
@@ -72,6 +77,10 @@ export default function ProductDetailPage() {
 
   if (!product) {
     return <div className="text-center py-20 text-gray-600">{text.notFound}</div>;
+  }
+
+  if (product.listing_type === 'BUY') {
+    return <BuyRequestDetail product={product} locale={locale} />;
   }
 
   const price = Number(product.price || 0);
@@ -270,6 +279,151 @@ export default function ProductDetailPage() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+const buyCopy = {
+  en: {
+    back: '← Back to listings', badge: 'BUY REQUEST', postedBy: 'Posted by', need: 'What the buyer needs',
+    target: 'Target price', offers: 'Open to seller offers', quantity: 'Requested quantity', deadline: 'Needed by',
+    responses: 'Seller responses', responseCount: 'responses received', empty: 'No seller has responded yet.',
+    respond: 'Send an offer', respondHelp: 'The buyer will see your quote and public seller contact details.',
+    quote: 'Your price (optional)', message: 'Message to buyer', messagePlaceholder: 'Explain what you can supply, quality, availability, and delivery terms.',
+    match: 'Match one of your listings (optional)', noMatch: 'No linked listing', send: 'Send offer', sending: 'Sending...', sent: 'Your offer was sent.', error: 'Could not send your offer.',
+    sellerOnly: 'Sign in with a verified seller account to respond.', signIn: 'Seller sign in',
+    privateNote: 'Only the buyer who posted this request can see seller contact details and full responses.',
+    verified: 'Verified seller', linked: 'Matched listing', call: 'Call', email: 'Email', flexible: 'Price not specified',
+  },
+  az: {
+    back: '← Elanlara qayıt', badge: 'ALIŞ SORĞUSU', postedBy: 'Elanı yerləşdirdi', need: 'Alıcıya nə lazımdır',
+    target: 'Hədəf qiymət', offers: 'Satıcı təkliflərinə açıq', quantity: 'Tələb olunan miqdar', deadline: 'Lazım olan tarix',
+    responses: 'Satıcı cavabları', responseCount: 'cavab alınıb', empty: 'Hələ heç bir satıcı cavab verməyib.',
+    respond: 'Təklif göndər', respondHelp: 'Alıcı qiymətinizi və ictimai satıcı əlaqə məlumatlarınızı görəcək.',
+    quote: 'Qiymətiniz (istəyə bağlı)', message: 'Alıcıya mesaj', messagePlaceholder: 'Təklif etdiyiniz məhsulu, keyfiyyəti, mövcudluğu və çatdırılma şərtlərini yazın.',
+    match: 'Elanlarınızdan birini uyğunlaşdırın (istəyə bağlı)', noMatch: 'Elan əlaqələndirilməyib', send: 'Təklif göndər', sending: 'Göndərilir...', sent: 'Təklifiniz göndərildi.', error: 'Təklif göndərilə bilmədi.',
+    sellerOnly: 'Cavab vermək üçün təsdiqlənmiş satıcı hesabı ilə daxil olun.', signIn: 'Satıcı girişi',
+    privateNote: 'Satıcı əlaqə məlumatlarını və tam cavabları yalnız sorğunu yerləşdirən alıcı görə bilər.',
+    verified: 'Təsdiqlənmiş satıcı', linked: 'Uyğun elan', call: 'Zəng et', email: 'E-poçt', flexible: 'Qiymət göstərilməyib',
+  },
+  ru: {
+    back: '← Назад к объявлениям', badge: 'ЗАПРОС НА ПОКУПКУ', postedBy: 'Опубликовал', need: 'Что нужно покупателю',
+    target: 'Желаемая цена', offers: 'Открыт к предложениям', quantity: 'Нужное количество', deadline: 'Нужно до',
+    responses: 'Ответы продавцов', responseCount: 'ответов', empty: 'Продавцы пока не ответили.',
+    respond: 'Отправить предложение', respondHelp: 'Покупатель увидит вашу цену и публичные контакты.',
+    quote: 'Ваша цена (необязательно)', message: 'Сообщение покупателю', messagePlaceholder: 'Опишите товар, качество, наличие и условия доставки.',
+    match: 'Связать с вашим объявлением (необязательно)', noMatch: 'Без связанного объявления', send: 'Отправить', sending: 'Отправка...', sent: 'Ваше предложение отправлено.', error: 'Не удалось отправить предложение.',
+    sellerOnly: 'Войдите в подтверждённый аккаунт продавца, чтобы ответить.', signIn: 'Вход для продавца',
+    privateNote: 'Только автор запроса видит контакты и полные ответы.',
+    verified: 'Проверенный продавец', linked: 'Связанное объявление', call: 'Позвонить', email: 'Почта', flexible: 'Цена не указана',
+  },
+};
+
+function BuyRequestDetail({ product, locale }) {
+  const text = buyCopy[locale] || buyCopy.en;
+  const { user } = useAuth();
+  const [sellerProducts, setSellerProducts] = useState([]);
+  const [form, setForm] = useState({ quote_price: '', message: '', product_id: '' });
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (user?.role === 'farmer') {
+      farmerApi.products({ status: 'published', limit: 50 })
+        .then(({ data }) => setSellerProducts(data.products || []))
+        .catch(() => setSellerProducts([]));
+    }
+  }, [user?.role]);
+
+  const submit = async (event) => {
+    event.preventDefault();
+    setSending(true);
+    try {
+      await productsApi.respondToBuyRequest(product.id, form);
+      toast.success(text.sent);
+      setForm(current => ({ ...current, message: '' }));
+    } catch (error) {
+      toast.error(error.response?.data?.error || text.error);
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const isOwner = user?.id === product.buyer_id;
+  const targetPrice = product.price == null ? text.flexible : `₼${Number(product.price).toFixed(2)} / ${localizedUnit(product.unit, locale)}`;
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <Link href={`/${locale}/products?type=buy`} className="text-sm font-semibold text-primary-700 hover:underline">{text.back}</Link>
+
+      <div className="mt-5 grid gap-6 lg:grid-cols-[1.35fr_.65fr]">
+        <main className="space-y-6">
+          <section className="card p-6 sm:p-8">
+            <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-black tracking-wide text-amber-900">
+              <PackageSearch className="h-4 w-4" /> {text.badge}
+            </span>
+            <h1 className="mt-5 text-3xl font-black text-gray-900">{product.name}</h1>
+            <p className="mt-2 text-sm text-gray-500">{text.postedBy} <span className="font-semibold text-gray-700">{product.buyer_name}</span></p>
+            <div className="mt-6 border-t border-gray-100 pt-6">
+              <h2 className="text-lg font-bold">{text.need}</h2>
+              <p className="mt-3 whitespace-pre-line leading-7 text-gray-700">{product.description}</p>
+            </div>
+          </section>
+
+          {isOwner && (
+            <section className="card p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-bold">{text.responses}</h2>
+                <span className="rounded-full bg-primary-50 px-3 py-1 text-sm font-bold text-primary-800">{product.response_count || 0} {text.responseCount}</span>
+              </div>
+              <div className="mt-5 space-y-4">
+                {!product.responses?.length ? <p className="rounded-xl bg-gray-50 p-4 text-sm text-gray-600">{text.empty}</p> : product.responses.map(response => (
+                  <article key={response.id} className="rounded-2xl border border-gray-200 p-5">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <p className="font-bold text-gray-900">{response.farm_name || response.seller_name}</p>
+                        {response.seller_verified && <span className="mt-1 inline-flex rounded-full bg-blue-50 px-2 py-0.5 text-xs font-bold text-blue-700">{text.verified}</span>}
+                      </div>
+                      {response.quote_price && <p className="text-xl font-black text-primary-800">₼{Number(response.quote_price).toFixed(2)}</p>}
+                    </div>
+                    <p className="mt-4 whitespace-pre-line text-sm leading-6 text-gray-700">{response.message}</p>
+                    {response.matched_product_name && <p className="mt-3 text-sm font-semibold text-primary-700">{text.linked}: {response.matched_product_name}</p>}
+                    <div className="mt-4 flex flex-wrap gap-2">
+                      {response.seller_phone && <a href={`tel:${phoneHref(response.seller_phone)}`} className="btn-primary min-h-11 gap-2 px-4"><Phone className="h-4 w-4" /> {text.call}</a>}
+                      {response.seller_email && <a href={`mailto:${response.seller_email}`} className="btn-outline min-h-11 gap-2 px-4"><Mail className="h-4 w-4" /> {text.email}</a>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+        </main>
+
+        <aside className="space-y-5">
+          <section className="card p-5">
+            <dl className="space-y-4">
+              <div><dt className="text-xs font-bold uppercase tracking-wide text-gray-500">{text.target}</dt><dd className="mt-1 font-black text-gray-900">{targetPrice}</dd></div>
+              {product.stock_quantity > 0 && <div><dt className="text-xs font-bold uppercase tracking-wide text-gray-500">{text.quantity}</dt><dd className="mt-1 font-bold">{product.stock_quantity} {localizedUnit(product.unit, locale)}</dd></div>}
+              {product.available_until && <div><dt className="text-xs font-bold uppercase tracking-wide text-gray-500">{text.deadline}</dt><dd className="mt-1 font-bold">{new Date(product.available_until).toLocaleDateString(dateLocale(locale))}</dd></div>}
+            </dl>
+          </section>
+
+          {!isOwner && user?.role === 'farmer' && (
+            <form onSubmit={submit} className="card space-y-4 p-5">
+              <div><h2 className="font-bold text-gray-900">{text.respond}</h2><p className="mt-1 text-sm text-gray-600">{text.respondHelp}</p></div>
+              <label className="block text-sm font-medium">{text.quote}<input type="number" min="0.01" step="0.01" value={form.quote_price} onChange={event => setForm(current => ({ ...current, quote_price: event.target.value }))} className="input mt-1 min-h-11" /></label>
+              <label className="block text-sm font-medium">{text.match}<select value={form.product_id} onChange={event => setForm(current => ({ ...current, product_id: event.target.value }))} className="input mt-1 min-h-11"><option value="">{text.noMatch}</option>{sellerProducts.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+              <label className="block text-sm font-medium">{text.message} *<textarea required minLength={10} rows={5} value={form.message} onChange={event => setForm(current => ({ ...current, message: event.target.value }))} className="input mt-1 resize-none" placeholder={text.messagePlaceholder} /></label>
+              <button disabled={sending} className="btn-primary min-h-11 w-full gap-2">{sending ? <Loader className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}{sending ? text.sending : text.send}</button>
+            </form>
+          )}
+
+          {!isOwner && !user && (
+            <section className="card p-5"><p className="text-sm leading-6 text-gray-700">{text.sellerOnly}</p><Link href={`/${locale}/login?redirect=${encodeURIComponent(`/${locale}/products/${product.id}`)}`} className="btn-primary mt-4 min-h-11 w-full">{text.signIn}</Link></section>
+          )}
+
+          <p className="flex items-start gap-2 rounded-xl bg-blue-50 p-4 text-sm leading-6 text-blue-900"><ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0" /> {text.privateNote}</p>
+        </aside>
+      </div>
     </div>
   );
 }

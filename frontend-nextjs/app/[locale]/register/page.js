@@ -1,48 +1,60 @@
 'use client';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useAuth } from '../../../context/AuthContext';
 import toast from 'react-hot-toast';
-import { Leaf, Loader } from 'lucide-react';
+import { Leaf, Loader, ShoppingBasket, Store } from 'lucide-react';
 import { AzerbaijanLocationSelect } from '../../../lib/azerbaijanLocations';
 
 const copy = {
   en: {
-    title: 'Create a seller account',
-    subtitle: 'Advertise your farm products and let buyers contact you directly',
-    buyerNotice: 'Buyer accounts are not needed. Buyers can browse every listing and contact sellers without creating an account.',
+    title: 'Create your account',
+    subtitle: 'Choose how you want to use Bağımdan',
+    buyer: 'I want to buy',
+    buyerHelp: 'Post what you need and compare seller responses.',
+    seller: 'I want to sell',
+    sellerHelp: 'Advertise products and respond to buyer requests.',
     phone: 'Public contact phone *',
+    phoneOptional: 'Phone (optional)',
     passwordHint: 'Minimum 8 characters',
     farmPlaceholder: 'e.g. Mammadov Family Farm',
     verification: 'After verifying your email, you can create listings. Product listings are checked before publication.',
     creating: 'Creating account...',
-    submit: 'Create seller account',
+    submit: 'Create account',
     failed: 'Registration failed',
   },
   az: {
-    title: 'Satıcı hesabı yaradın',
-    subtitle: 'Məhsullarınızı elan edin və alıcılarla birbaşa əlaqə saxlayın',
-    buyerNotice: 'Alıcı hesabına ehtiyac yoxdur. Alıcılar bütün elanlara baxa və satıcılarla hesab yaratmadan əlaqə saxlaya bilərlər.',
+    title: 'Hesabınızı yaradın',
+    subtitle: 'Bağımdandan necə istifadə edəcəyinizi seçin',
+    buyer: 'Almaq istəyirəm',
+    buyerHelp: 'Axtardığınızı elan edin və satıcı təkliflərini müqayisə edin.',
+    seller: 'Satmaq istəyirəm',
+    sellerHelp: 'Məhsulları elan edin və alıcı sorğularına cavab verin.',
     phone: 'İctimai əlaqə telefonu *',
+    phoneOptional: 'Telefon (istəyə bağlı)',
     passwordHint: 'Ən azı 8 simvol',
     farmPlaceholder: 'məs. Məmmədov Ailə Ferması',
     verification: 'E-poçtunuzu təsdiqlədikdən sonra elan yarada bilərsiniz. Məhsul elanları dərc edilməzdən əvvəl yoxlanılır.',
     creating: 'Hesab yaradılır...',
-    submit: 'Satıcı hesabı yaradın',
+    submit: 'Hesab yaradın',
     failed: 'Qeydiyyat alınmadı',
   },
   ru: {
-    title: 'Создать аккаунт продавца',
-    subtitle: 'Размещайте фермерские продукты, чтобы покупатели связывались с вами напрямую',
-    buyerNotice: 'Покупателям аккаунт не нужен. Они могут просматривать объявления и связываться с продавцами без регистрации.',
+    title: 'Создайте аккаунт',
+    subtitle: 'Выберите, как вы хотите использовать Bağımdan',
+    buyer: 'Хочу купить',
+    buyerHelp: 'Опубликуйте свой запрос и сравнивайте ответы продавцов.',
+    seller: 'Хочу продавать',
+    sellerHelp: 'Размещайте товары и отвечайте на запросы покупателей.',
     phone: 'Публичный контактный телефон *',
+    phoneOptional: 'Телефон (необязательно)',
     passwordHint: 'Не менее 8 символов',
     farmPlaceholder: 'например, семейное хозяйство Мамедовых',
     verification: 'После подтверждения почты вы сможете создавать объявления. Перед публикацией продукты проходят проверку.',
     creating: 'Создание аккаунта...',
-    submit: 'Создать аккаунт продавца',
+    submit: 'Создать аккаунт',
     failed: 'Не удалось зарегистрироваться',
   },
 };
@@ -52,10 +64,11 @@ export default function RegisterPage() {
   const text = copy[locale] || copy.en;
   const t = useTranslations('auth');
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { register } = useAuth();
   const [form, setForm] = useState({
     email: '', password: '', first_name: '', last_name: '',
-    phone: '', role: 'farmer', farm_name: '', farm_location: '',
+    phone: '', role: searchParams.get('role') === 'buyer' ? 'buyer' : 'farmer', farm_name: '', farm_location: '',
   });
   const [loading, setLoading] = useState(false);
 
@@ -69,7 +82,7 @@ export default function RegisterPage() {
         router.push(`/${locale}/verify-email?email=${encodeURIComponent(form.email)}`);
         return;
       }
-      router.push(`/${locale}/farmer`);
+      router.push(form.role === 'buyer' ? `/${locale}/buy-requests/new` : `/${locale}/farmer`);
     } catch (err) {
       toast.error(err.response?.data?.errors?.[0]?.msg || err.response?.data?.error || text.failed);
     } finally {
@@ -94,8 +107,23 @@ export default function RegisterPage() {
         </div>
 
         <div className="card p-8">
-          <div className="mb-5 rounded-xl border border-primary-200 bg-primary-50 p-3 text-sm text-primary-900">
-            {text.buyerNotice}
+          <div className="mb-5 grid grid-cols-2 gap-3" role="group" aria-label={text.subtitle}>
+            {[
+              { role: 'buyer', label: text.buyer, help: text.buyerHelp, Icon: ShoppingBasket },
+              { role: 'farmer', label: text.seller, help: text.sellerHelp, Icon: Store },
+            ].map(({ role, label, help, Icon }) => (
+              <button
+                key={role}
+                type="button"
+                onClick={() => setForm(current => ({ ...current, role }))}
+                className={`min-h-32 rounded-xl border p-3 text-left transition-colors ${form.role === role ? 'border-primary-600 bg-primary-50 text-primary-900' : 'border-gray-200 hover:border-primary-300'}`}
+                aria-pressed={form.role === role}
+              >
+                <Icon className="mb-2 h-5 w-5" />
+                <span className="block text-sm font-bold">{label}</span>
+                <span className="mt-1 block text-xs leading-5 text-gray-600">{help}</span>
+              </button>
+            ))}
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -117,9 +145,9 @@ export default function RegisterPage() {
 
             <div>
               <label className="block text-xs font-medium text-gray-700 mb-1">
-                {text.phone}
+                {form.role === 'farmer' ? text.phone : text.phoneOptional}
               </label>
-              <input required value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} className="input text-sm" placeholder="+994 50 123 4567" />
+              <input required={form.role === 'farmer'} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} className="input text-sm" placeholder="+994 50 123 4567" />
             </div>
 
             <div>
@@ -128,23 +156,27 @@ export default function RegisterPage() {
               <p className="text-xs text-gray-400 mt-1">{text.passwordHint}</p>
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">{t('farmName')} *</label>
-              <input required value={form.farm_name} onChange={e => setForm(f => ({ ...f, farm_name: e.target.value }))} className="input text-sm" placeholder={text.farmPlaceholder} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">{t('farmLocation')}</label>
-              <AzerbaijanLocationSelect
-                locale={locale}
-                value={form.farm_location}
-                onChange={e => setForm(f => ({ ...f, farm_location: e.target.value }))}
-                className="input text-sm"
-                required
-              />
-            </div>
-            <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
-              {text.verification}
-            </div>
+            {form.role === 'farmer' && (
+              <>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">{t('farmName')} *</label>
+                  <input required value={form.farm_name} onChange={e => setForm(f => ({ ...f, farm_name: e.target.value }))} className="input text-sm" placeholder={text.farmPlaceholder} />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-700 mb-1">{t('farmLocation')}</label>
+                  <AzerbaijanLocationSelect
+                    locale={locale}
+                    value={form.farm_location}
+                    onChange={e => setForm(f => ({ ...f, farm_location: e.target.value }))}
+                    className="input text-sm"
+                    required
+                  />
+                </div>
+                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-800">
+                  {text.verification}
+                </div>
+              </>
+            )}
 
             <button type="submit" disabled={loading} className="btn-primary w-full justify-center gap-2">
               {loading

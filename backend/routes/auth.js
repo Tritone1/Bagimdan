@@ -128,26 +128,30 @@ router.post(
     body('password').isLength({ min: 8 }),
     body('first_name').trim().notEmpty().isLength({ max: 100 }),
     body('last_name').trim().notEmpty().isLength({ max: 100 }),
-    body('role').optional().equals('farmer').withMessage('Only seller accounts can be registered'),
+    body('role').optional().isIn(['buyer', 'farmer']).withMessage('Choose a buyer or seller account'),
     body('locale').optional().isIn(['en', 'az', 'ru']),
     body('phone').optional({ nullable: true }).trim().isLength({ max: 30 }),
-    body('phone').custom((value) => {
-      if (!String(value || '').trim()) {
+    body('phone').custom((value, { req }) => {
+      if (req.body.role === 'farmer' && !String(value || '').trim()) {
         throw new Error('A public contact phone is required for sellers');
       }
       return true;
     }),
-    body('farm_name').custom((value) => {
-      if (!String(value || '').trim()) {
+    body('farm_name').custom((value, { req }) => {
+      if (req.body.role === 'farmer' && !String(value || '').trim()) {
         throw new Error('A seller or farm name is required');
       }
       return true;
     }),
-    body('farm_location')
-      .trim()
-      .notEmpty()
-      .withMessage('Choose a city or district in Azerbaijan')
-      .isLength({ max: 150 }),
+    body('farm_location').custom((value, { req }) => {
+      if (req.body.role === 'farmer' && !String(value || '').trim()) {
+        throw new Error('Choose a city or district in Azerbaijan');
+      }
+      if (String(value || '').length > 150) {
+        throw new Error('Farm location is too long');
+      }
+      return true;
+    }),
   ],
   async (req, res) => {
     const errors = validationResult(req);
@@ -159,9 +163,10 @@ router.post(
       first_name,
       last_name,
       phone,
+      role: requestedRole = 'buyer',
       locale = 'en',
     } = req.body;
-    const role = 'farmer';
+    const role = requestedRole;
     const client = await db.getClient();
 
     try {
@@ -186,21 +191,28 @@ router.post(
           last_name,
           role,
           phone || null,
-          null,
+          role === 'buyer' ? new Date() : null,
         ]
       );
       const user = rows[0];
       let verificationToken = null;
 
-      const { farm_name, farm_location, farm_description } = req.body;
-      await client.query(
-        `INSERT INTO farmer_profiles (user_id, farm_name, farm_location, farm_description)
-         VALUES ($1,$2,$3,$4)`,
-        [user.id, farm_name.trim(), farm_location || '', farm_description || '']
-      );
-      verificationToken = await createEmailVerificationToken(client, user.id);
+      if (role === 'farmer') {
+        const { farm_name, farm_location, farm_description } = req.body;
+        await client.query(
+          `INSERT INTO farmer_profiles (user_id, farm_name, farm_location, farm_description)
+           VALUES ($1,$2,$3,$4)`,
+          [user.id, farm_name.trim(), farm_location || '', farm_description || '']
+        );
+        verificationToken = await createEmailVerificationToken(client, user.id);
+      }
 
       await client.query('COMMIT');
+
+      if (role === 'buyer') {
+        const tokens = await createSession(db, req, user.id);
+        return sendAuthenticatedResponse(req, res.status(201), tokens, { user });
+      }
 
       let emailSent = false;
       try {
@@ -259,12 +271,6 @@ router.post(
 
       const valid = await bcrypt.compare(password, user.password_hash);
       if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
-      if (user.role === 'buyer') {
-        return res.status(403).json({
-          error: 'Buyer accounts are no longer needed. Browse listings and contact sellers without signing in.',
-          code: 'BUYER_ACCOUNT_NOT_REQUIRED',
-        });
-      }
       if (user.role === 'farmer' && !user.email_verified_at) {
         return res.status(403).json({
           error: 'Verify your email before signing in to your seller account.',
@@ -392,12 +398,6 @@ router.get('/me', authenticate, async (req, res) => {
        WHERE u.id = $1`,
       [req.user.id]
     );
-    if (rows[0]?.role === 'buyer') {
-      return res.status(403).json({
-        error: 'Buyer accounts are no longer needed.',
-        code: 'BUYER_ACCOUNT_NOT_REQUIRED',
-      });
-    }
     return res.json(rows[0]);
   } catch (err) {
     return res.status(500).json({ error: 'Failed to fetch user' });
@@ -414,14 +414,6 @@ router.post('/refresh', async (req, res) => {
 
   try {
     const { user, tokens } = await rotateSession(req, refreshToken);
-    if (user.role === 'buyer') {
-      await revokeSessionFromToken(tokens.refreshToken, 'buyer_account');
-      clearRefreshCookie(res);
-      return res.status(403).json({
-        error: 'Buyer accounts are no longer needed.',
-        code: 'BUYER_ACCOUNT_NOT_REQUIRED',
-      });
-    }
     if (user.role === 'farmer' && !user.email_verified_at) {
       await revokeSessionFromToken(tokens.refreshToken, 'email_not_verified');
       clearRefreshCookie(res);

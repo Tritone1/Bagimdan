@@ -53,12 +53,6 @@ async function cleanup() {
 
 async function createUsers() {
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
-  const buyer = await db.query(
-    `INSERT INTO users (email, password_hash, first_name, last_name, role, phone)
-     VALUES ($1,$2,'Listing','Buyer','buyer','+994501110001')
-     RETURNING id`,
-    [EMAILS.buyer, passwordHash]
-  );
   const seller = await db.query(
     `INSERT INTO users
        (email, password_hash, first_name, last_name, role, phone, email_verified_at)
@@ -72,7 +66,7 @@ async function createUsers() {
      VALUES ($1,'Listings Audit Farm','Baku','Temporary direct-contact audit profile',true)`,
     [seller.rows[0].id]
   );
-  return { buyerId: buyer.rows[0].id, sellerId: seller.rows[0].id };
+  return { sellerId: seller.rows[0].id };
 }
 
 async function login(email) {
@@ -91,22 +85,81 @@ async function main() {
   const health = await request('Listings API health', '/health');
   assert(health.data?.marketplaceMode === 'listings', 'API is not in listings mode');
 
-  const legacyBuyerLogin = await request(
-    'Legacy buyer login is rejected',
-    '/api/auth/login',
-    {
-      method: 'POST',
-      expected: [403],
-      body: { email: EMAILS.buyer, password: PASSWORD },
-    }
-  );
-  assert(
-    legacyBuyerLogin.data?.code === 'BUYER_ACCOUNT_NOT_REQUIRED',
-    'Buyer login did not return the public-browsing response'
-  );
+  const buyerRegistration = await request('Buyer creates an account', '/api/auth/register', {
+    method: 'POST',
+    expected: [201],
+    body: {
+      email: EMAILS.buyer,
+      password: PASSWORD,
+      first_name: 'Listing',
+      last_name: 'Buyer',
+      role: 'buyer',
+      locale: 'en',
+    },
+  });
+  assert(buyerRegistration.data?.accessToken, 'Buyer registration did not start a session');
+  assert(buyerRegistration.data?.user?.role === 'buyer', 'Buyer registration returned the wrong role');
+  const buyerToken = buyerRegistration.data.accessToken;
   const sellerToken = await login(EMAILS.seller);
   const categories = await request('Public categories', '/api/categories');
   assert(categories.data?.[0]?.id, 'No category is available');
+
+  const buyRequest = await request('Buyer creates a buy request', '/api/products/buy-request', {
+    token: buyerToken,
+    method: 'POST',
+    expected: [201],
+    body: {
+      name: `Looking for audit tomatoes ${Date.now()}`,
+      description: 'Need fresh tomatoes for a temporary marketplace integration audit.',
+      category_id: categories.data[0].id,
+      price: 4.25,
+      stock_quantity: 50,
+      unit: 'kg',
+    },
+  });
+  assert(buyRequest.data.listing_type === 'BUY', 'Created request is not marked BUY');
+  assert(buyRequest.data.status === 'published', 'Created buy request is not visible');
+
+  const filteredRequests = await request('Public list filters buy requests', '/api/products?type=buy');
+  assert(
+    filteredRequests.data.products.some(product => product.id === buyRequest.data.id),
+    'Buy request did not appear in filtered results'
+  );
+
+  await request('Seller responds with a quote', `/api/products/${buyRequest.data.id}/respond`, {
+    token: sellerToken,
+    method: 'POST',
+    expected: [201],
+    body: {
+      quote_price: 4,
+      message: 'We can supply the requested tomatoes this week and arrange delivery.',
+    },
+  });
+
+  const anonymousRequest = await request(
+    'Anonymous request detail keeps responses private',
+    `/api/products/${buyRequest.data.id}`
+  );
+  assert(anonymousRequest.data.response_count === '1', 'Public response count is incorrect');
+  assert(!anonymousRequest.data.responses, 'Anonymous response exposed private seller details');
+
+  const buyerRequest = await request(
+    'Buyer sees seller responses',
+    `/api/products/${buyRequest.data.id}`,
+    { token: buyerToken }
+  );
+  assert(buyerRequest.data.responses?.length === 1, 'Buyer did not receive the seller response');
+  assert(buyerRequest.data.responses[0].seller_phone === '+994501110002', 'Seller contact was not included for the buyer');
+
+  const sellerResponses = await request(
+    'Seller tracks sent responses',
+    '/api/products/buy-requests/my-responses',
+    { token: sellerToken }
+  );
+  assert(
+    sellerResponses.data.responses.some(response => response.buy_request_id === buyRequest.data.id),
+    'Seller response history did not include the quote'
+  );
 
   const listing = await request('Seller creates moderated listing', '/api/products', {
     token: sellerToken,

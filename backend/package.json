@@ -14,6 +14,7 @@
     "sanitize:uploads": "node scripts/sanitize-legacy-uploads.js",
     "test:roles": "node scripts/listings-audit.js",
     "test:listings": "node scripts/listings-audit.js",
+    "test:buy-requests": "node scripts/listings-audit.js",
     "test:auth-moderation": "node scripts/auth-moderation-audit.js",
     "test:session-cookie": "node scripts/session-cookie-audit.js",
     "test:uploads": "node scripts/upload-security-audit.js",

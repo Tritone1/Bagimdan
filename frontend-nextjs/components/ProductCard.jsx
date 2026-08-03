@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useLocale } from 'next-intl';
-import { Calendar, Heart, Leaf, MapPin, MessageCircle } from 'lucide-react';
+import { Calendar, Heart, Leaf, MapPin, MessageCircle, PackageSearch } from 'lucide-react';
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
@@ -23,6 +23,11 @@ const copy = {
     localSeller: 'Local seller',
     price: 'Advertised price',
     contact: 'Contact',
+    wanted: 'BUY REQUEST',
+    buyer: 'Buyer',
+    targetPrice: 'Target price',
+    openBudget: 'Open to offers',
+    responses: 'responses',
   },
   az: {
     signIn: 'Elanları saxlamaq üçün satıcı hesabınıza daxil olun',
@@ -36,6 +41,11 @@ const copy = {
     localSeller: 'Yerli satıcı',
     price: 'Elan qiyməti',
     contact: 'Əlaqə',
+    wanted: 'ALIŞ SORĞUSU',
+    buyer: 'Alıcı',
+    targetPrice: 'Hədəf qiymət',
+    openBudget: 'Təkliflərə açıq',
+    responses: 'cavab',
   },
   ru: {
     signIn: 'Войдите в аккаунт продавца, чтобы сохранять объявления',
@@ -49,6 +59,11 @@ const copy = {
     localSeller: 'Местный продавец',
     price: 'Цена в объявлении',
     contact: 'Связаться',
+    wanted: 'ЗАПРОС НА ПОКУПКУ',
+    buyer: 'Покупатель',
+    targetPrice: 'Желаемая цена',
+    openBudget: 'Ждет предложений',
+    responses: 'ответов',
   },
 };
 
@@ -59,6 +74,7 @@ export default function ProductCard({ product }) {
   const [saved, setSaved] = useState(false);
   const [saving, setSaving] = useState(false);
   const price = Number(product.price || 0);
+  const isBuyRequest = product.listing_type === 'BUY';
 
   const handleSave = async (event) => {
     event.preventDefault();
@@ -89,7 +105,12 @@ export default function ProductCard({ product }) {
   return (
     <Link href={`/${locale}/products/${product.id}`} className="card group hover:shadow-md transition-shadow">
       <div className="relative aspect-square bg-gray-100">
-        {product.image_url ? (
+        {isBuyRequest ? (
+          <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-amber-50 to-orange-100 text-amber-900">
+            <PackageSearch className="h-12 w-12" strokeWidth={1.5} />
+            <span className="mt-2 rounded-full bg-amber-700 px-3 py-1 text-[11px] font-black tracking-wide text-white">{text.wanted}</span>
+          </div>
+        ) : product.image_url ? (
           <Image
             src={mediaUrl(product.image_url)}
             alt={product.name}
@@ -103,8 +124,8 @@ export default function ProductCard({ product }) {
         )}
 
         <div className="absolute top-2 left-2 flex flex-col gap-1">
-          {product.is_organic && <span className="badge-organic text-xs"><Leaf className="w-3 h-3" /> {text.organic}</span>}
-          {product.is_seasonal && <span className="badge-seasonal text-xs"><Calendar className="w-3 h-3" /> {text.seasonal}</span>}
+          {!isBuyRequest && product.is_organic && <span className="badge-organic text-xs"><Leaf className="w-3 h-3" /> {text.organic}</span>}
+          {!isBuyRequest && product.is_seasonal && <span className="badge-seasonal text-xs"><Calendar className="w-3 h-3" /> {text.seasonal}</span>}
         </div>
 
         <button
@@ -121,7 +142,7 @@ export default function ProductCard({ product }) {
 
       <div className="p-4">
         <p className="text-xs text-primary-700 font-semibold mb-1 truncate">
-          {product.farm_name || product.farmer_name || text.localSeller}
+          {isBuyRequest ? (product.buyer_name || text.buyer) : (product.farm_name || product.farmer_name || text.localSeller)}
         </p>
         <h3 className="font-semibold text-gray-900 leading-tight mb-2 line-clamp-2">{product.name}</h3>
 
@@ -133,12 +154,15 @@ export default function ProductCard({ product }) {
 
         <div className="flex items-end justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-wide text-gray-500">{text.price}</p>
-            <span className="text-lg font-bold text-gray-900">₼{price.toFixed(2)}</span>
-            <span className="text-xs text-gray-600 ml-1">/ {localizedUnit(product.unit, locale)}</span>
+            <p className="text-[11px] uppercase tracking-wide text-gray-500">{isBuyRequest ? text.targetPrice : text.price}</p>
+            {isBuyRequest && product.price == null ? (
+              <span className="text-sm font-bold text-gray-900">{text.openBudget}</span>
+            ) : (
+              <><span className="text-lg font-bold text-gray-900">₼{price.toFixed(2)}</span><span className="text-xs text-gray-600 ml-1">/ {localizedUnit(product.unit, locale)}</span></>
+            )}
           </div>
           <span className="inline-flex items-center gap-1 text-xs font-semibold text-primary-700">
-            <MessageCircle className="w-4 h-4" /> {text.contact}
+            <MessageCircle className="w-4 h-4" /> {isBuyRequest ? `${product.response_count || 0} ${text.responses}` : text.contact}
           </span>
         </div>
       </div>

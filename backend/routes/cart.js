@@ -41,10 +41,13 @@ router.post('/add', authenticate, async (req, res) => {
 
   try {
     const { rows: product } = await db.query(
-      "SELECT id, stock_quantity, status FROM products WHERE id=$1",
+      "SELECT id, stock_quantity, status, listing_type FROM products WHERE id=$1",
       [product_id]
     );
     if (!product[0]) return res.status(404).json({ error: 'Product not found' });
+    if (product[0].listing_type !== 'SELL') {
+      return res.status(400).json({ error: 'Buy requests cannot be added to the cart' });
+    }
     if (product[0].status !== 'published') return res.status(400).json({ error: 'Product is not available' });
     if (product[0].stock_quantity < parsedQuantity) {
       return res.status(400).json({ error: 'Insufficient stock' });

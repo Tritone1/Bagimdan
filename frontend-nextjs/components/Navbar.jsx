@@ -7,6 +7,7 @@ import {
   LogOut,
   Menu,
   Plus,
+  ShoppingBasket,
   User,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ export default function Navbar() {
     how: 'Necə işləyir',
     saved: 'Saxlanılan elanlar',
     newListing: 'Yeni elan',
+    buyRequest: 'Alış sorğusu',
     account: 'Hesab menyusu',
     profile: 'Profilim',
     admin: 'Admin paneli',
@@ -46,6 +48,7 @@ export default function Navbar() {
       how: 'Как это работает',
       saved: 'Сохранённые объявления',
       newListing: 'Новое объявление',
+      buyRequest: 'Запрос на покупку',
       account: 'Меню аккаунта',
       profile: 'Мой профиль',
       admin: 'Панель администратора',
@@ -64,6 +67,7 @@ export default function Navbar() {
     how: 'How it works',
     saved: 'Saved listings',
     newListing: 'New listing',
+    buyRequest: 'Buy request',
     account: 'Account menu',
     profile: 'My profile',
     admin: 'Admin dashboard',
@@ -147,6 +151,11 @@ export default function Navbar() {
                   <Plus className="w-4 h-4" /> {text.newListing}
                 </Link>
               )}
+              {user.role === 'buyer' && (
+                <Link href={`/${locale}/buy-requests/new`} className="inline-flex items-center gap-1.5 rounded-lg bg-[#e8a020] px-3 py-2 text-xs font-bold text-[#162b19]">
+                  <ShoppingBasket className="w-4 h-4" /> {text.buyRequest}
+                </Link>
+              )}
 
               <div className="relative">
                 <button
@@ -208,6 +217,7 @@ export default function Navbar() {
           {user && <MobileLink href={`/${locale}/profile`} onClick={closeMobileMenu}>{text.profile}</MobileLink>}
           {user?.role === 'farmer' && <MobileLink href={`/${locale}/farmer`} onClick={closeMobileMenu}>{text.dashboard}</MobileLink>}
           {user?.role === 'farmer' && <MobileLink href={`/${locale}/farmer/products/new`} onClick={closeMobileMenu}>{text.newListing}</MobileLink>}
+          {user && <MobileLink href={`/${locale}/buy-requests/new`} onClick={closeMobileMenu}>{text.buyRequest}</MobileLink>}
           {!user && <MobileLink href={`/${locale}/login`} onClick={closeMobileMenu}>
             {text.sellerLogin}
           </MobileLink>}

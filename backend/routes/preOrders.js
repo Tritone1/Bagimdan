@@ -39,7 +39,7 @@ router.post('/', verify, async (req, res) => {
     }
 
     const product = await require('../config/database').query(
-      "SELECT id FROM products WHERE id=$1 AND status='published'",
+      "SELECT id FROM products WHERE id=$1 AND status='published' AND listing_type='SELL'",
       [productId]
     );
     if (!product.rows[0]) {

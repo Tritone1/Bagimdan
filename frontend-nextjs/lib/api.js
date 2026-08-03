@@ -105,6 +105,9 @@ export const products = {
   featured: () => api.get('/api/products/featured'),
   get: (id) => api.get(`/api/products/${id}`),
   create: (data) => api.post('/api/products', data),
+  createBuyRequest: (data) => api.post('/api/products/buy-request', data),
+  respondToBuyRequest: (id, data) => api.post(`/api/products/${id}/respond`, data),
+  myBuyRequestResponses: () => api.get('/api/products/buy-requests/my-responses'),
   update: (id, data) => api.put(`/api/products/${id}`, data),
   delete: (id) => api.delete(`/api/products/${id}`),
 };
