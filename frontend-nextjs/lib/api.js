@@ -92,10 +92,10 @@ export const auth = {
   me: () => api.get('/api/auth/me'),
   updateProfile: (data) => api.put('/api/auth/profile', data),
   changePassword: (data) => api.put('/api/auth/change-password', data),
-  forgotPassword: (email, locale = 'en') => api.post('/api/auth/forgot-password', { email, locale }),
+  forgotPassword: (email, locale = 'az') => api.post('/api/auth/forgot-password', { email, locale }),
   resetPassword: (data) => api.post('/api/auth/reset-password', data),
   verifyEmail: (data) => api.post('/api/auth/verify-email', data),
-  resendVerification: (email, locale = 'en') =>
+  resendVerification: (email, locale = 'az') =>
     api.post('/api/auth/resend-verification', { email, locale }),
 };
 
@@ -230,7 +230,7 @@ export const admin = {
 
 // ─── AI Chat ──────────────────────────────────────────────────
 export const aiChat = {
-  send: (message, history) => api.post('/api/ai-chat/chat', { message, history }),
+  send: (message, history, locale) => api.post('/api/ai-chat/chat', { message, history, locale }),
   history: () => api.get('/api/ai-chat/history'),
 };
 

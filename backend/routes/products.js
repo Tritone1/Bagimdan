@@ -9,7 +9,7 @@ router.get('/', async (req, res) => {
   try {
     const {
       page = 1, limit = 20, category, farmer_id, search,
-      min_price, max_price, is_organic, is_seasonal, type,
+      min_price, max_price, is_organic, is_seasonal, type, sale_mode,
       sort = 'created_at', order = 'DESC'
     } = req.query;
 
@@ -34,6 +34,20 @@ router.get('/', async (req, res) => {
     if (type) {
       conditions.push(`p.listing_type = $${paramIdx++}::listing_type`);
       params.push(String(type).toUpperCase());
+    }
+
+    if (sale_mode) {
+      const normalizedSaleMode = String(sale_mode).toUpperCase();
+      if (!['RETAIL', 'WHOLESALE', 'BOTH'].includes(normalizedSaleMode)) {
+        return res.status(400).json({ error: 'sale_mode must be retail, wholesale, or both' });
+      }
+      if (normalizedSaleMode === 'BOTH') {
+        conditions.push(`p.sale_mode = $${paramIdx++}`);
+        params.push('BOTH');
+      } else {
+        conditions.push(`p.sale_mode IN ($${paramIdx++}, 'BOTH')`);
+        params.push(normalizedSaleMode);
+      }
     }
 
     if (category) {
@@ -337,7 +351,7 @@ router.post('/:id/respond', authenticate, requireFarmer, async (req, res) => {
 router.post('/', authenticate, requireFarmer, async (req, res) => {
   const {
     name, description, price, sku, stock_quantity,
-    unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
+    unit, sale_mode, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
     available_from, available_until, weight, is_featured,
   } = req.body;
 
@@ -346,6 +360,7 @@ router.post('/', authenticate, requireFarmer, async (req, res) => {
   const parsedStock = stock_quantity === undefined || stock_quantity === ''
     ? 0
     : Number(stock_quantity);
+  const normalizedSaleMode = String(sale_mode || 'RETAIL').toUpperCase();
   if (!name?.trim() || !Number.isFinite(parsedPrice) || parsedPrice <= 0) {
     return res.status(400).json({ error: 'A product name and a positive price are required' });
   }
@@ -357,6 +372,9 @@ router.post('/', authenticate, requireFarmer, async (req, res) => {
   }
   if (!Number.isInteger(parsedStock) || parsedStock < 0) {
     return res.status(400).json({ error: 'Stock quantity must be a non-negative whole number' });
+  }
+  if (!['RETAIL', 'WHOLESALE', 'BOTH'].includes(normalizedSaleMode)) {
+    return res.status(400).json({ error: 'Sale mode must be retail, wholesale, or both' });
   }
 
   try {
@@ -372,13 +390,13 @@ router.post('/', authenticate, requireFarmer, async (req, res) => {
     const { rows } = await db.query(
       `INSERT INTO products
          (farmer_id, name, slug, description, price, sale_price, sku, stock_quantity,
-          unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
+          unit, sale_mode, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
           available_from, available_until, weight, is_featured, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,'pending_review')
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,'pending_review')
        RETURNING *`,
       [
         req.user.id, name.trim(), slug, description, parsedPrice, parsedSalePrice, sku || null,
-        parsedStock, unit || 'kg', category_id || null,
+        parsedStock, unit || 'kg', normalizedSaleMode, category_id || null,
         is_organic || false, is_seasonal || false,
         harvest_date || null, expiry_date || null,
         available_from || null, available_until || null,
@@ -406,7 +424,7 @@ router.put('/:id', authenticate, requireFarmer, async (req, res) => {
 
     const {
       name, description, price, sku, stock_quantity,
-      unit, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
+      unit, sale_mode, category_id, is_organic, is_seasonal, harvest_date, expiry_date,
       available_from, available_until, weight, is_featured, status,
     } = req.body;
 
@@ -414,11 +432,17 @@ router.put('/:id', authenticate, requireFarmer, async (req, res) => {
     const parsedSalePrice = null;
     const salePriceProvided = true;
     const parsedStock = stock_quantity === undefined ? undefined : Number(stock_quantity);
+    const normalizedSaleMode = sale_mode === undefined
+      ? undefined
+      : String(sale_mode).toUpperCase();
     if (parsedPrice !== undefined && (!Number.isFinite(parsedPrice) || parsedPrice <= 0)) {
       return res.status(400).json({ error: 'Price must be a positive number' });
     }
     if (parsedStock !== undefined && (!Number.isInteger(parsedStock) || parsedStock < 0)) {
       return res.status(400).json({ error: 'Stock quantity must be a non-negative whole number' });
+    }
+    if (normalizedSaleMode !== undefined && !['RETAIL', 'WHOLESALE', 'BOTH'].includes(normalizedSaleMode)) {
+      return res.status(400).json({ error: 'Sale mode must be retail, wholesale, or both' });
     }
     if (
       status !== undefined &&
@@ -453,7 +477,7 @@ router.put('/:id', authenticate, requireFarmer, async (req, res) => {
       `UPDATE products SET
          name=COALESCE($1,name), description=COALESCE($2,description),
          price=COALESCE($3,price), sale_price=CASE WHEN $19 THEN $4 ELSE sale_price END, sku=COALESCE($5,sku),
-         stock_quantity=COALESCE($6,stock_quantity), unit=COALESCE($7,unit),
+         stock_quantity=COALESCE($6,stock_quantity), unit=COALESCE($7,unit), sale_mode=COALESCE($20,sale_mode),
          category_id=COALESCE($8,category_id), is_organic=COALESCE($9,is_organic),
          is_seasonal=COALESCE($10,is_seasonal), harvest_date=$11, expiry_date=$12,
          available_from=$13, available_until=$14, weight=COALESCE($15,weight),
@@ -463,7 +487,7 @@ router.put('/:id', authenticate, requireFarmer, async (req, res) => {
       [name, description, parsedPrice, parsedSalePrice, sku, parsedStock, unit, category_id,
        is_organic, is_seasonal, harvest_date, expiry_date, available_from, available_until,
        weight, req.user.role === 'admin' ? is_featured : null, effectiveStatus, req.params.id,
-       salePriceProvided]
+       salePriceProvided, normalizedSaleMode]
     );
     let moderation = null;
     if (

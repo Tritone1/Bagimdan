@@ -29,6 +29,10 @@ const copy = {
     retry: 'Try again',
     pricing: 'Advertised price and availability',
     price: 'Advertised price (₼)',
+    saleMode: 'Selling format',
+    retail: 'Retail — smaller quantities',
+    wholesale: 'Wholesale — bulk quantities',
+    both: 'Retail and wholesale',
     unit: 'Unit',
     quantity: 'Available quantity',
     sku: 'Internal code (optional)',
@@ -36,7 +40,6 @@ const copy = {
     organic: 'Organic',
     seasonal: 'Seasonal',
     harvest: 'Harvest date',
-    expiry: 'Best-before date',
     submit: 'Submit for product check',
     checking: 'Checking...',
     cancel: 'Cancel',
@@ -67,6 +70,10 @@ const copy = {
     retry: 'Yenidən cəhd et',
     pricing: 'Elan qiyməti və mövcudluq',
     price: 'Elan qiyməti (₼)',
+    saleMode: 'Satış forması',
+    retail: 'Pərakəndə — az miqdarda',
+    wholesale: 'Topdan — böyük miqdarda',
+    both: 'Pərakəndə və topdan',
     unit: 'Ölçü vahidi',
     quantity: 'Mövcud miqdar',
     sku: 'Daxili kod (istəyə bağlı)',
@@ -74,7 +81,6 @@ const copy = {
     organic: 'Orqanik',
     seasonal: 'Mövsümi',
     harvest: 'Yığım tarixi',
-    expiry: 'Son istifadə tarixi',
     submit: 'Məhsul yoxlamasına göndər',
     checking: 'Yoxlanılır...',
     cancel: 'Ləğv et',
@@ -105,6 +111,10 @@ const copy = {
     retry: 'Попробовать снова',
     pricing: 'Цена и наличие',
     price: 'Цена в объявлении (₼)',
+    saleMode: 'Формат продажи',
+    retail: 'Розница — небольшими партиями',
+    wholesale: 'Опт — крупными партиями',
+    both: 'Розница и опт',
     unit: 'Единица измерения',
     quantity: 'Доступное количество',
     sku: 'Внутренний код (необязательно)',
@@ -112,7 +122,6 @@ const copy = {
     organic: 'Органический',
     seasonal: 'Сезонный',
     harvest: 'Дата сбора',
-    expiry: 'Годен до',
     submit: 'Отправить на проверку',
     checking: 'Проверка...',
     cancel: 'Отмена',
@@ -159,11 +168,11 @@ export default function NewProductPage() {
     sku: '',
     stock_quantity: '',
     unit: 'kg',
+    sale_mode: 'RETAIL',
     category_id: '',
     is_organic: false,
     is_seasonal: false,
     harvest_date: '',
-    expiry_date: '',
   });
 
   useEffect(() => {
@@ -309,7 +318,7 @@ export default function NewProductPage() {
 
         <section className="card p-5 space-y-4">
           <h2 className="font-semibold">{text.pricing}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block text-sm font-medium text-gray-700">
               {text.price} *
               <input required type="number" step="0.01" min="0.01" value={form.price} onChange={event => setForm(current => ({ ...current, price: event.target.value }))} className="input mt-1" placeholder="0.00" />
@@ -323,6 +332,14 @@ export default function NewProductPage() {
             <label className="block text-sm font-medium text-gray-700">
               {text.quantity}
               <input type="number" min="0" step="1" value={form.stock_quantity} onChange={event => setForm(current => ({ ...current, stock_quantity: event.target.value }))} className="input mt-1" placeholder="0" />
+            </label>
+            <label className="block text-sm font-medium text-gray-700 sm:col-span-2">
+              {text.saleMode}
+              <select value={form.sale_mode} onChange={event => setForm(current => ({ ...current, sale_mode: event.target.value }))} className="input mt-1">
+                <option value="RETAIL">{text.retail}</option>
+                <option value="WHOLESALE">{text.wholesale}</option>
+                <option value="BOTH">{text.both}</option>
+              </select>
             </label>
           </div>
           <label className="block text-sm font-medium text-gray-700">
@@ -343,16 +360,10 @@ export default function NewProductPage() {
               {text.seasonal}
             </label>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">
-              {text.harvest}
-              <input type="date" value={form.harvest_date} onChange={event => setForm(current => ({ ...current, harvest_date: event.target.value }))} className="input mt-1" />
-            </label>
-            <label className="block text-sm font-medium text-gray-700">
-              {text.expiry}
-              <input type="date" value={form.expiry_date} onChange={event => setForm(current => ({ ...current, expiry_date: event.target.value }))} className="input mt-1" />
-            </label>
-          </div>
+          <label className="block text-sm font-medium text-gray-700">
+            {text.harvest}
+            <input type="date" value={form.harvest_date} onChange={event => setForm(current => ({ ...current, harvest_date: event.target.value }))} className="input mt-1" />
+          </label>
         </section>
 
         <div className="flex flex-wrap gap-3">

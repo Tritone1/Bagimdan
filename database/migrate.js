@@ -13,6 +13,9 @@ async function migrate() {
     path.join(__dirname, 'migrations', '004_hash_password_reset_tokens.sql'),
     path.join(__dirname, 'migrations', '005_russian_category_names.sql'),
     path.join(__dirname, 'migrations', '006_buy_requests.sql'),
+    path.join(__dirname, 'migrations', '007_product_sale_mode.sql'),
+    path.join(__dirname, 'migrations', '008_product_localized_names.sql'),
+    path.join(__dirname, 'migrations', '009_remove_demo_data.sql'),
   ];
   try {
     for (const migration of migrations) {

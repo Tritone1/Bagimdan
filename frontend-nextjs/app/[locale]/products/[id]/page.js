@@ -6,6 +6,7 @@ import { useLocale } from 'next-intl';
 import { useParams } from 'next/navigation';
 import {
   Award,
+  Boxes,
   Calendar,
   CheckCircle2,
   ExternalLink,
@@ -24,14 +25,24 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../../../../context/AuthContext';
 import { farmer as farmerApi, mediaUrl, products as productsApi, reviews as reviewsApi } from '../../../../lib/api';
-import { dateLocale, localizedUnit } from '../../../../lib/localization';
+import { dateLocale, localizedProductName, localizedUnit } from '../../../../lib/localization';
 
 const phoneHref = (phone) => String(phone || '').replace(/[^\d+]/g, '');
 const whatsappNumber = (phone) => String(phone || '').replace(/\D/g, '');
+const saleModeCopy = {
+  en: { RETAIL: 'Retail sale', WHOLESALE: 'Wholesale', BOTH: 'Retail and wholesale' },
+  az: { RETAIL: 'Pərakəndə satış', WHOLESALE: 'Topdan satış', BOTH: 'Pərakəndə və topdan' },
+  ru: { RETAIL: 'Розничная продажа', WHOLESALE: 'Оптовая продажа', BOTH: 'Розница и опт' },
+};
+const postedCopy = {
+  en: 'Posted',
+  az: 'Dərc tarixi',
+  ru: 'Опубликовано',
+};
 const copy = {
-  en: { notFound: 'Listing not found.', seller: 'Seller', message: 'Hello, I found your "{name}" listing on Bağımdan and would like more information.', subject: 'Bağımdan listing: {name}', back: '← Back to listings', organic: 'Organic', verified: 'Verified seller', price: 'Advertised price', priceHelp: 'Confirm price and availability directly with the seller.', seasonal: 'Seasonal', harvested: 'Harvested', local: 'Local listing', contact: 'Contact the seller', contactHelp: 'Ask about availability, collection, or delivery.', call: 'Call', email: 'Email', noContact: 'This seller has not added public contact information yet. Visit their profile for updates.', disclosure: 'Bağımdan publishes advertisements only. Payment, delivery, product inspection, and any agreement happen directly between buyer and seller.', about: 'About this listing', noDescription: 'No description provided.', bestBefore: 'Best before:', sellerTitle: 'Seller', viewSeller: 'View seller profile', reviews: 'Previous customer reviews', legacyReview: 'Legacy verified purchase' },
-  az: { notFound: 'Elan tapılmadı.', seller: 'Satıcı', message: 'Salam, Bağımdan saytında "{name}" elanınızı gördüm və əlavə məlumat almaq istəyirəm.', subject: 'Bağımdan elanı: {name}', back: '← Elanlara qayıt', organic: 'Orqanik', verified: 'Təsdiqlənmiş satıcı', price: 'Elan qiyməti', priceHelp: 'Qiymət və mövcudluğu birbaşa satıcı ilə dəqiqləşdirin.', seasonal: 'Mövsümi', harvested: 'Yığım tarixi', local: 'Yerli elan', contact: 'Satıcı ilə əlaqə', contactHelp: 'Mövcudluq, götürülmə və ya çatdırılma barədə soruşun.', call: 'Zəng et', email: 'E-poçt', noContact: 'Bu satıcı hələ ictimai əlaqə məlumatı əlavə etməyib. Yeniliklər üçün profilinə baxın.', disclosure: 'Bağımdan yalnız elanları dərc edir. Ödəniş, çatdırılma, məhsulun yoxlanması və razılaşmalar birbaşa alıcı ilə satıcı arasında aparılır.', about: 'Elan haqqında', noDescription: 'Təsvir verilməyib.', bestBefore: 'Son istifadə:', sellerTitle: 'Satıcı', viewSeller: 'Satıcı profilinə bax', reviews: 'Əvvəlki alıcı rəyləri', legacyReview: 'Əvvəlki təsdiqlənmiş alış' },
-  ru: { notFound: 'Объявление не найдено.', seller: 'Продавец', message: 'Здравствуйте! Я нашёл объявление «{name}» на Bağımdan и хотел бы узнать подробности.', subject: 'Объявление Bağımdan: {name}', back: '← Назад к объявлениям', organic: 'Органический', verified: 'Проверенный продавец', price: 'Цена в объявлении', priceHelp: 'Уточните цену и наличие непосредственно у продавца.', seasonal: 'Сезонный', harvested: 'Собрано', local: 'Местное объявление', contact: 'Связаться с продавцом', contactHelp: 'Уточните наличие, получение или доставку.', call: 'Позвонить', email: 'Почта', noContact: 'Продавец пока не добавил публичные контакты. Следите за обновлениями профиля.', disclosure: 'Bağımdan только публикует объявления. Оплата, доставка, проверка продукта и любые соглашения происходят напрямую между покупателем и продавцом.', about: 'Об объявлении', noDescription: 'Описание не предоставлено.', bestBefore: 'Годен до:', sellerTitle: 'Продавец', viewSeller: 'Открыть профиль продавца', reviews: 'Предыдущие отзывы покупателей', legacyReview: 'Ранее подтверждённая покупка' },
+  en: { notFound: 'Listing not found.', seller: 'Seller', message: 'Hello, I found your "{name}" listing on Bağımdan and would like more information.', subject: 'Bağımdan listing: {name}', back: '← Back to listings', organic: 'Organic', verified: 'Verified seller', price: 'Advertised price', priceHelp: 'Confirm price and availability directly with the seller.', seasonal: 'Seasonal', harvested: 'Harvested', local: 'Local listing', contact: 'Contact the seller', contactHelp: 'Ask about availability, collection, or delivery.', call: 'Call', email: 'Email', noContact: 'This seller has not added public contact information yet. Visit their profile for updates.', disclosure: 'Bağımdan publishes advertisements only. Payment, delivery, product inspection, and any agreement happen directly between buyer and seller.', about: 'About this listing', noDescription: 'No description provided.', sellerTitle: 'Seller', viewSeller: 'View seller profile', reviews: 'Previous customer reviews', legacyReview: 'Legacy verified purchase' },
+  az: { notFound: 'Elan tapılmadı.', seller: 'Satıcı', message: 'Salam, Bağımdan saytında "{name}" elanınızı gördüm və əlavə məlumat almaq istəyirəm.', subject: 'Bağımdan elanı: {name}', back: '← Elanlara qayıt', organic: 'Orqanik', verified: 'Təsdiqlənmiş satıcı', price: 'Elan qiyməti', priceHelp: 'Qiymət və mövcudluğu birbaşa satıcı ilə dəqiqləşdirin.', seasonal: 'Mövsümi', harvested: 'Yığım tarixi', local: 'Yerli elan', contact: 'Satıcı ilə əlaqə', contactHelp: 'Mövcudluq, götürülmə və ya çatdırılma barədə soruşun.', call: 'Zəng et', email: 'E-poçt', noContact: 'Bu satıcı hələ ictimai əlaqə məlumatı əlavə etməyib. Yeniliklər üçün profilinə baxın.', disclosure: 'Bağımdan yalnız elanları dərc edir. Ödəniş, çatdırılma, məhsulun yoxlanması və razılaşmalar birbaşa alıcı ilə satıcı arasında aparılır.', about: 'Elan haqqında', noDescription: 'Təsvir verilməyib.', sellerTitle: 'Satıcı', viewSeller: 'Satıcı profilinə bax', reviews: 'Əvvəlki alıcı rəyləri', legacyReview: 'Əvvəlki təsdiqlənmiş alış' },
+  ru: { notFound: 'Объявление не найдено.', seller: 'Продавец', message: 'Здравствуйте! Я нашёл объявление «{name}» на Bağımdan и хотел бы узнать подробности.', subject: 'Объявление Bağımdan: {name}', back: '← Назад к объявлениям', organic: 'Органический', verified: 'Проверенный продавец', price: 'Цена в объявлении', priceHelp: 'Уточните цену и наличие непосредственно у продавца.', seasonal: 'Сезонный', harvested: 'Собрано', local: 'Местное объявление', contact: 'Связаться с продавцом', contactHelp: 'Уточните наличие, получение или доставку.', call: 'Позвонить', email: 'Почта', noContact: 'Продавец пока не добавил публичные контакты. Следите за обновлениями профиля.', disclosure: 'Bağımdan только публикует объявления. Оплата, доставка, проверка продукта и любые соглашения происходят напрямую между покупателем и продавцом.', about: 'Об объявлении', noDescription: 'Описание не предоставлено.', sellerTitle: 'Продавец', viewSeller: 'Открыть профиль продавца', reviews: 'Предыдущие отзывы покупателей', legacyReview: 'Ранее подтверждённая покупка' },
 };
 
 export default function ProductDetailPage() {
@@ -84,13 +95,15 @@ export default function ProductDetailPage() {
   }
 
   const price = Number(product.price || 0);
+  const productName = localizedProductName(product, locale);
   const rating = Number(product.avg_rating || 0);
   const phone = product.contact_phone;
   const email = product.contact_email;
   const sellerName = product.farm_name || product.farmer_name || text.seller;
-  const message = text.message.replace('{name}', product.name);
+  const saleModeLabel = (saleModeCopy[locale] || saleModeCopy.en)[product.sale_mode || 'RETAIL'];
+  const message = text.message.replace('{name}', productName);
   const mailLink = email
-    ? `mailto:${email}?subject=${encodeURIComponent(text.subject.replace('{name}', product.name))}&body=${encodeURIComponent(message)}`
+    ? `mailto:${email}?subject=${encodeURIComponent(text.subject.replace('{name}', productName))}&body=${encodeURIComponent(message)}`
     : null;
   const whatsappLink = whatsappNumber(phone)
     ? `https://wa.me/${whatsappNumber(phone)}?text=${encodeURIComponent(message)}`
@@ -110,7 +123,7 @@ export default function ProductDetailPage() {
             {images[selectedImage]?.image_url ? (
               <Image
                 src={mediaUrl(images[selectedImage].image_url)}
-                alt={product.name}
+                alt={productName}
                 fill
                 className="object-cover"
                 priority
@@ -149,7 +162,14 @@ export default function ProductDetailPage() {
             {product.is_verified && <span className="ml-2 badge-verified text-xs">✓ {text.verified}</span>}
           </Link>
 
-          <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-3">{product.name}</h1>
+          <h1 className="text-3xl font-bold text-gray-900 mt-2 mb-3">{productName}</h1>
+
+          {product.created_at && (
+            <p className="mb-3 flex items-center gap-1.5 text-sm text-gray-600">
+              <Calendar className="h-4 w-4 text-primary-700" />
+              {postedCopy[locale] || postedCopy.en}: {new Date(product.created_at).toLocaleDateString(dateLocale(locale))}
+            </p>
+          )}
 
           {product.farm_location && (
             <p className="flex items-center gap-1.5 text-sm text-gray-700 mb-4">
@@ -167,6 +187,9 @@ export default function ProductDetailPage() {
           </div>
 
           <div className="flex flex-wrap gap-2 mb-6">
+            <span className="inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-xs font-bold text-orange-700">
+              <Boxes className="h-3.5 w-3.5" /> {saleModeLabel}
+            </span>
             {product.is_organic && <span className="badge-organic"><Leaf className="w-3 h-3" /> {text.organic}</span>}
             {product.is_seasonal && <span className="badge-seasonal"><Calendar className="w-3 h-3" /> {text.seasonal}</span>}
             {product.harvest_date && (
@@ -228,11 +251,6 @@ export default function ProductDetailPage() {
         <div className="card p-6">
           <h2 className="text-xl font-bold text-gray-900 mb-3">{text.about}</h2>
           <p className="text-gray-700 whitespace-pre-line">{product.description || text.noDescription}</p>
-          {product.expiry_date && (
-            <p className="text-sm mt-4 text-gray-600">
-              {text.bestBefore} {new Date(product.expiry_date).toLocaleDateString(dateLocale(locale))}
-            </p>
-          )}
         </div>
 
         <div className="card p-6">
@@ -349,6 +367,7 @@ function BuyRequestDetail({ product, locale }) {
   };
 
   const isOwner = user?.id === product.buyer_id;
+  const productName = localizedProductName(product, locale);
   const targetPrice = product.price == null ? text.flexible : `₼${Number(product.price).toFixed(2)} / ${localizedUnit(product.unit, locale)}`;
 
   return (
@@ -361,7 +380,7 @@ function BuyRequestDetail({ product, locale }) {
             <span className="inline-flex items-center gap-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-black tracking-wide text-amber-900">
               <PackageSearch className="h-4 w-4" /> {text.badge}
             </span>
-            <h1 className="mt-5 text-3xl font-black text-gray-900">{product.name}</h1>
+            <h1 className="mt-5 text-3xl font-black text-gray-900">{productName}</h1>
             <p className="mt-2 text-sm text-gray-500">{text.postedBy} <span className="font-semibold text-gray-700">{product.buyer_name}</span></p>
             <div className="mt-6 border-t border-gray-100 pt-6">
               <h2 className="text-lg font-bold">{text.need}</h2>

@@ -54,7 +54,11 @@
     "unit": "per",
     "reviews": "reviews",
     "noProducts": "No listings found",
-    "loadMore": "Load More"
+    "loadMore": "Load more"
+    ,"loadingMore": "Loading more listings..."
+    ,"loadMoreError": "More listings could not be loaded."
+    ,"tryAgain": "Try again"
+    ,"allLoaded": "All {count} listings are shown"
     ,"filters": "Filters"
     ,"clearAll": "Clear all"
     ,"category": "Category"

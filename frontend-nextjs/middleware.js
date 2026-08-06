@@ -2,8 +2,8 @@ import createMiddleware from 'next-intl/middleware';
 import { NextResponse } from 'next/server';
 
 const intlMiddleware = createMiddleware({
-  locales: ['en', 'az', 'ru'],
-  defaultLocale: 'en',
+  locales: ['az', 'en', 'ru'],
+  defaultLocale: 'az',
   localePrefix: 'always',
 });
 
@@ -23,7 +23,7 @@ const futureCommerceRoutes = new Set([
 export default function middleware(request) {
   const segments = request.nextUrl.pathname.split('/').filter(Boolean);
   const [locale, section, subsection] = segments;
-  const localized = ['en', 'az', 'ru'].includes(locale);
+  const localized = ['az', 'en', 'ru'].includes(locale);
   const isFutureCommercePage =
     localized && (
       futureCommerceRoutes.has(section) ||

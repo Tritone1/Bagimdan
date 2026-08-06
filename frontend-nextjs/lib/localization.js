@@ -1,4 +1,4 @@
-export const SUPPORTED_LOCALES = ['en', 'az', 'ru'];
+export const SUPPORTED_LOCALES = ['az', 'en', 'ru'];
 
 const categoryNames = {
   fruits: { en: 'Fruits', az: 'Meyvələr', ru: 'Фрукты' },
@@ -60,6 +60,14 @@ export function localizedStatus(status, locale) {
 
 export function localizedUnit(unit, locale) {
   return unitNames[unit]?.[locale] || unit;
+}
+
+export function localizedProductName(product, locale) {
+  if (!product) return '';
+  if (product.display_name) return product.display_name;
+  if (locale === 'az' && product.name_az) return product.name_az;
+  if (locale === 'ru' && product.name_ru) return product.name_ru;
+  return product.name || '';
 }
 
 export function dateLocale(locale) {

@@ -23,6 +23,10 @@ const copy = {
     selectCategory: 'Select a category',
     priceSection: 'Advertised price and availability',
     price: 'Advertised price (₼)',
+    saleMode: 'Selling format',
+    retail: 'Retail — smaller quantities',
+    wholesale: 'Wholesale — bulk quantities',
+    both: 'Retail and wholesale',
     quantity: 'Available quantity',
     unit: 'Unit',
     sku: 'Internal code',
@@ -30,7 +34,6 @@ const copy = {
     organic: 'Organic',
     seasonal: 'Seasonal',
     harvest: 'Harvest date',
-    expiry: 'Best-before date',
     status: 'Listing status',
     draft: 'Draft',
     submitReview: 'Submit for product check',
@@ -56,6 +59,10 @@ const copy = {
     selectCategory: 'Kateqoriya seçin',
     priceSection: 'Elan qiyməti və mövcudluq',
     price: 'Elan qiyməti (₼)',
+    saleMode: 'Satış forması',
+    retail: 'Pərakəndə — az miqdarda',
+    wholesale: 'Topdan — böyük miqdarda',
+    both: 'Pərakəndə və topdan',
     quantity: 'Mövcud miqdar',
     unit: 'Ölçü vahidi',
     sku: 'Daxili kod',
@@ -63,7 +70,6 @@ const copy = {
     organic: 'Orqanik',
     seasonal: 'Mövsümi',
     harvest: 'Yığım tarixi',
-    expiry: 'Son istifadə tarixi',
     status: 'Elanın statusu',
     draft: 'Qaralama',
     submitReview: 'Məhsul yoxlamasına göndər',
@@ -89,6 +95,10 @@ const copy = {
     selectCategory: 'Выберите категорию',
     priceSection: 'Цена и наличие',
     price: 'Цена в объявлении (₼)',
+    saleMode: 'Формат продажи',
+    retail: 'Розница — небольшими партиями',
+    wholesale: 'Опт — крупными партиями',
+    both: 'Розница и опт',
     quantity: 'Доступное количество',
     unit: 'Единица измерения',
     sku: 'Внутренний код',
@@ -96,7 +106,6 @@ const copy = {
     organic: 'Органический',
     seasonal: 'Сезонный',
     harvest: 'Дата сбора',
-    expiry: 'Годен до',
     status: 'Статус объявления',
     draft: 'Черновик',
     submitReview: 'Отправить на проверку',
@@ -163,11 +172,11 @@ export default function EditProductPage() {
           sku: product.sku || '',
           stock_quantity: product.stock_quantity ?? 0,
           unit: product.unit || 'kg',
+          sale_mode: product.sale_mode || 'RETAIL',
           category_id: product.category_id || '',
           is_organic: Boolean(product.is_organic),
           is_seasonal: Boolean(product.is_seasonal),
           harvest_date: product.harvest_date?.slice(0, 10) || '',
-          expiry_date: product.expiry_date?.slice(0, 10) || '',
           status: product.status || 'draft',
         });
       })
@@ -190,7 +199,6 @@ export default function EditProductPage() {
         stock_quantity: Number(form.stock_quantity),
         category_id: form.category_id || null,
         harvest_date: form.harvest_date || null,
-        expiry_date: form.expiry_date || null,
       });
       const result = response.data;
       if (result.status === 'rejected') toast.error(result.moderation?.reason || text.failedCheck);
@@ -254,7 +262,7 @@ export default function EditProductPage() {
 
         <section className="card p-5 space-y-4">
           <h2 className="font-semibold text-gray-900">{text.priceSection}</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="block text-sm font-medium text-gray-700">
               {text.price} *
               <input required type="number" min="0.01" step="0.01" value={form.price} onChange={event => updateField('price', event.target.value)} className="input mt-1" />
@@ -267,6 +275,14 @@ export default function EditProductPage() {
               {text.unit}
               <select value={form.unit} onChange={event => updateField('unit', event.target.value)} className="input mt-1">
                 {unitOptions.map(unit => <option key={unit.value} value={unit.value}>{unit[locale] || unit.en}</option>)}
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-gray-700 sm:col-span-2">
+              {text.saleMode}
+              <select value={form.sale_mode} onChange={event => updateField('sale_mode', event.target.value)} className="input mt-1">
+                <option value="RETAIL">{text.retail}</option>
+                <option value="WHOLESALE">{text.wholesale}</option>
+                <option value="BOTH">{text.both}</option>
               </select>
             </label>
           </div>
@@ -288,16 +304,10 @@ export default function EditProductPage() {
               {text.seasonal}
             </label>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="block text-sm font-medium text-gray-700">
-              {text.harvest}
-              <input type="date" value={form.harvest_date} onChange={event => updateField('harvest_date', event.target.value)} className="input mt-1" />
-            </label>
-            <label className="block text-sm font-medium text-gray-700">
-              {text.expiry}
-              <input type="date" value={form.expiry_date} onChange={event => updateField('expiry_date', event.target.value)} className="input mt-1" />
-            </label>
-          </div>
+          <label className="block text-sm font-medium text-gray-700">
+            {text.harvest}
+            <input type="date" value={form.harvest_date} onChange={event => updateField('harvest_date', event.target.value)} className="input mt-1" />
+          </label>
           <label className="block text-sm font-medium text-gray-700">
             {text.status}
             <select value={form.status} onChange={event => updateField('status', event.target.value)} className="input mt-1">

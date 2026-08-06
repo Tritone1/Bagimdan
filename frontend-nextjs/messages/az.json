@@ -54,7 +54,11 @@
     "unit": "per",
     "reviews": "rəy",
     "noProducts": "Elan tapılmadı",
-    "loadMore": "Daha Çox"
+    "loadMore": "Daha çox göstər"
+    ,"loadingMore": "Daha çox elan yüklənir..."
+    ,"loadMoreError": "Daha çox elan yüklənə bilmədi."
+    ,"tryAgain": "Yenidən cəhd et"
+    ,"allLoaded": "Bütün {count} elan göstərilir"
     ,"filters": "Filtrlər"
     ,"clearAll": "Hamısını təmizlə"
     ,"category": "Kateqoriya"

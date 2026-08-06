@@ -109,7 +109,7 @@ const createEmailVerificationToken = async (queryable, userId) => {
   return token;
 };
 
-const sendSellerVerificationEmail = async ({ email, firstName, token, locale = 'en' }) => {
+const sendSellerVerificationEmail = async ({ email, firstName, token, locale = 'az' }) => {
   const frontendUrl = (process.env.FRONTEND_URL || 'http://localhost:3000').replace(/\/$/, '');
   const verificationUrl = `${frontendUrl}/${locale}/verify-email?token=${encodeURIComponent(token)}&email=${encodeURIComponent(email)}`;
   return sendEmail(
@@ -164,7 +164,7 @@ router.post(
       last_name,
       phone,
       role: requestedRole = 'buyer',
-      locale = 'en',
+      locale = 'az',
     } = req.body;
     const role = requestedRole;
     const client = await db.getClient();
@@ -367,7 +367,7 @@ router.post(
         email: user.email,
         firstName: user.first_name,
         token,
-        locale: req.body.locale || 'en',
+        locale: req.body.locale || 'az',
       });
       if (info?.skipped) {
         return res.status(503).json({
@@ -453,7 +453,7 @@ router.post(
     if (!errors.isEmpty()) return res.status(400).json({ errors: errors.array() });
 
     try {
-      const { email, locale = 'en' } = req.body;
+      const { email, locale = 'az' } = req.body;
       const { rows } = await db.query('SELECT id FROM users WHERE email = $1', [email]);
       const genericMessage = 'If that email exists, a reset link has been sent';
       if (!rows[0]) return res.json({ message: genericMessage });

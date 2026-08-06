@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS products (
   listing_type     listing_type NOT NULL DEFAULT 'SELL',
   category_id      UUID REFERENCES categories(id) ON DELETE SET NULL,
   name             VARCHAR(300) NOT NULL,
+  name_az          VARCHAR(300),
+  name_ru          VARCHAR(300),
   slug             VARCHAR(320) UNIQUE NOT NULL,
   description      TEXT,
   price            NUMERIC(10,2) CHECK (price >= 0),
@@ -83,6 +85,8 @@ CREATE TABLE IF NOT EXISTS products (
   sku              VARCHAR(100),
   stock_quantity   INTEGER NOT NULL DEFAULT 0 CHECK (stock_quantity >= 0),
   unit             VARCHAR(30) NOT NULL DEFAULT 'kg',   -- kg, liter, piece, dozen, etc.
+  sale_mode        VARCHAR(20) NOT NULL DEFAULT 'RETAIL'
+                   CHECK (sale_mode IN ('RETAIL','WHOLESALE','BOTH')),
   weight           NUMERIC(8,3),
   image_url        VARCHAR(500),
   is_organic       BOOLEAN NOT NULL DEFAULT FALSE,

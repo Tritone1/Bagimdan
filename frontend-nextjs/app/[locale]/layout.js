@@ -8,7 +8,7 @@ import Footer from '../../components/Footer';
 export const dynamic = 'force-dynamic';
 
 export function generateStaticParams() {
-  return [{ locale: 'en' }, { locale: 'az' }, { locale: 'ru' }];
+  return [{ locale: 'az' }, { locale: 'en' }, { locale: 'ru' }];
 }
 
 export default async function LocaleLayout({ children, params }) {
@@ -18,9 +18,9 @@ export default async function LocaleLayout({ children, params }) {
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <AuthProvider>
-        <div lang={locale} className="min-h-screen flex flex-col" style={{ backgroundColor: '#162b19', minHeight: '100vh' }}>
+        <div lang={locale} className="min-h-screen flex flex-col" style={{ backgroundColor: '#f4f0e6', minHeight: '100vh' }}>
           <Navbar />
-          <main className="flex-1 bg-[#f7f4ea] text-gray-900">{children}</main>
+          <main className="flex-1 bg-[#f4f0e6] text-[#25342f]">{children}</main>
           <Footer />
         </div>
         <Toaster position="top-right" toastOptions={{ duration: 3000 }} />

@@ -18,7 +18,8 @@
     "test:auth-moderation": "node scripts/auth-moderation-audit.js",
     "test:session-cookie": "node scripts/session-cookie-audit.js",
     "test:uploads": "node scripts/upload-security-audit.js",
-    "test:commerce": "node scripts/role-audit.js"
+    "test:commerce": "node scripts/role-audit.js",
+    "test:ai-chat-language": "node scripts/ai-chat-language-audit.js"
   },
   "engines": {
     "node": ">=20.0.0"
