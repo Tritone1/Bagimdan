@@ -129,6 +129,27 @@ async function run() {
   const unrelatedIntent = aiChat.detectIntent('mene almaq ucun komek lazimdir', 'az');
   assert.strictEqual(unrelatedIntent.categories.length, 0, 'Fuzzy matching produced an unrelated product category');
 
+  assert.strictEqual(
+    aiChat.cleanModelResponse('.\nDo NOT repeat raw URLs or invent items/prices.'),
+    '',
+    'Prompt-only leakage was not rejected'
+  );
+  assert.strictEqual(
+    aiChat.cleanModelResponse('UyÄŸun tÉ™rÉ™vÉ™z elanlarÄ±nÄ± tapdÄ±m.\nDo NOT repeat raw URLs or invent items/prices.'),
+    'UyÄŸun tÉ™rÉ™vÉ™z elanlarÄ±nÄ± tapdÄ±m.',
+    'A leaked instruction was not removed from an otherwise useful response'
+  );
+  assert.strictEqual(
+    aiChat.cleanModelResponse('INTERPRETED INTENT:\n{"categories":["vegetables"]}'),
+    '',
+    'Structured system context was not rejected'
+  );
+  assert.strictEqual(
+    aiChat.cleanModelResponse('Sizin Ã¼Ã§Ã¼n 3 uyÄŸun elan tapdÄ±m.'),
+    'Sizin Ã¼Ã§Ã¼n 3 uyÄŸun elan tapdÄ±m.',
+    'A normal localized response was changed'
+  );
+
   for (const [query, expectedName] of productOnlyCases) {
     const productIntent = aiChat.detectIntent(query, 'az');
     assert(productIntent.categories.length > 0, `No catalogue category recognized for: ${query}`);
