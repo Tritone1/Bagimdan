@@ -99,6 +99,7 @@ temp/
 # Local documentation and notes (keep repository landing pages)
 *.md
 !README.md
+!DEMO.md
 !**/README.md
 
 # Operating-system files

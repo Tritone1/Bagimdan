@@ -14,6 +14,8 @@ export const setAccessToken = (value) => {
 export const mediaUrl = (value) => {
   if (!value) return '';
   if (/^(https?:|data:|blob:)/i.test(value)) return value;
+  // Demo catalogue artwork is bundled with the frontend, not served by the API.
+  if (/^\/?images\//i.test(value)) return `/${String(value).replace(/^\/+/, '')}`;
   return `${API_URL}/${String(value).replace(/^\//, '')}`;
 };
 

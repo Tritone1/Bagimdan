@@ -8,6 +8,8 @@
     "dev": "nodemon server.js",
     "migrate": "node ../database/migrate.js",
     "seed": "node ../database/seed.js",
+    "seed:demo": "node ../database/seed-demo.js",
+    "seed:demo:clean": "node ../database/seed-demo.js --clean",
     "admin:bootstrap": "node scripts/bootstrap-admin.js",
     "check:db": "node scripts/check-db.js",
     "clear:data": "node scripts/clear-data.js",
@@ -19,7 +21,8 @@
     "test:session-cookie": "node scripts/session-cookie-audit.js",
     "test:uploads": "node scripts/upload-security-audit.js",
     "test:commerce": "node scripts/role-audit.js",
-    "test:ai-chat-language": "node scripts/ai-chat-language-audit.js"
+    "test:ai-chat-language": "node scripts/ai-chat-language-audit.js",
+    "test:demo-data": "node scripts/demo-data-audit.js"
   },
   "engines": {
     "node": ">=20.0.0"
