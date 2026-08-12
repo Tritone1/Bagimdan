@@ -45,10 +45,29 @@ Additional verified farms from Quba and Lənkəran, plus one seller awaiting app
 - `Which seasonal products are available?`
 - `I need fresh honey`
 - `Show the newest farm products`
+- `Something naturally sweet for breakfast`
 - `20 manata qədər orqanik bal tap`
 - `Mənə topdan pendir lazımdır`
 
 The assistant still works without Gemini by using its catalogue-aware fallback. With `GEMINI_API_KEY` configured it generates a more conversational response from the same matching catalogue records.
+
+## Semantic RAG index
+
+The assistant uses fast SQL keyword/category filters first. If literal search finds
+nothing, it embeds the query with `gemini-embedding-001`, compares it with stored
+catalogue vectors using cosine similarity, and gives only the retrieved real
+listings to the chat model. Embeddings are stored in PostgreSQL as JSON arrays,
+so the demo does not depend on a separate vector database or pgvector extension.
+
+Index new or changed published products manually when needed:
+
+```powershell
+cd backend
+npm run embeddings:index
+```
+
+The chat endpoint also refreshes stale catalogue vectors lazily by comparing a
+content hash, so semantic search remains available after listing edits.
 
 ## Quick verification
 
@@ -56,4 +75,5 @@ The assistant still works without Gemini by using its catalogue-aware fallback. 
 cd backend
 npm run test:demo-data
 npm run test:ai-chat-language
+npm run test:rag
 ```

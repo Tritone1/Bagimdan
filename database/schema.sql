@@ -391,6 +391,19 @@ CREATE TABLE IF NOT EXISTS ai_chat_history (
   created_at   TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Semantic catalogue index used by the AI assistant. JSONB keeps the schema
+-- deployable on Railway's standard PostgreSQL image without pgvector.
+CREATE TABLE IF NOT EXISTS product_embeddings (
+  product_id    UUID PRIMARY KEY REFERENCES products(id) ON DELETE CASCADE,
+  model         VARCHAR(120) NOT NULL,
+  dimensions    INTEGER NOT NULL CHECK (dimensions > 0),
+  content_hash  VARCHAR(64) NOT NULL,
+  source_text   TEXT NOT NULL,
+  embedding     JSONB NOT NULL CHECK (jsonb_typeof(embedding) = 'array'),
+  created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ─── Indexes ────────────────────────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_products_farmer ON products(farmer_id);
 CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
@@ -408,6 +421,8 @@ CREATE INDEX IF NOT EXISTS idx_wishlist_user ON wishlist_items(user_id);
 CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id);
 CREATE INDEX IF NOT EXISTS idx_notifications_user ON notifications(user_id, is_read);
 CREATE INDEX IF NOT EXISTS idx_search_logs_created ON search_logs(created_at);
+CREATE INDEX IF NOT EXISTS idx_product_embeddings_model
+  ON product_embeddings(model, updated_at DESC);
 CREATE INDEX IF NOT EXISTS idx_refresh_sessions_user_active
   ON refresh_sessions(user_id, expires_at)
   WHERE revoked_at IS NULL;

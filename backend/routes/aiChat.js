@@ -3,6 +3,10 @@ const rateLimit = require('express-rate-limit');
 const { GoogleGenAI } = require('@google/genai');
 const db = require('../config/database');
 const { authenticate, optionalAuthenticate } = require('../middleware/auth');
+const {
+  semanticSearchCatalog,
+  vectorSearchEnabled,
+} = require('../services/catalogEmbeddingService');
 
 const router = express.Router();
 const apiKey = process.env.GEMINI_API_KEY?.trim();
@@ -560,7 +564,36 @@ router.post('/chat', optionalAuthenticate, chatLimiter, async (req, res) => {
       });
     }
 
-    const products = await searchCatalogProducts(message, locale, intent);
+    let products = await searchCatalogProducts(message, locale, intent);
+    let retrieval = {
+      strategy: products.length ? 'keyword_sql' : 'none',
+      vectorSearchEnabled: vectorSearchEnabled(),
+      semanticMatches: 0,
+    };
+
+    // Keyword and structured filters stay the fastest, most precise path. When
+    // they find nothing, semantic retrieval handles conceptual or multilingual
+    // requests whose wording does not appear literally in a listing.
+    if (!products.length && retrieval.vectorSearchEnabled && !intent.filters.buyRequest) {
+      try {
+        const semanticProducts = await semanticSearchCatalog(
+          message,
+          locale,
+          intent,
+          MAX_RECOMMENDATIONS
+        );
+        if (semanticProducts.length) {
+          products = semanticProducts;
+          retrieval = {
+            ...retrieval,
+            strategy: 'semantic_rag',
+            semanticMatches: semanticProducts.length,
+          };
+        }
+      } catch (error) {
+        console.warn('Semantic catalogue fallback:', error.message);
+      }
+    }
     const history = sanitizeHistory(req.body?.history, message);
     let response = buildFallbackResponse(locale, products, intent);
     let usedFallback = true;
@@ -606,6 +639,7 @@ router.post('/chat', optionalAuthenticate, chatLimiter, async (req, res) => {
       products,
       catalogLink: `/${locale}/products${searchTerm ? `?search=${encodeURIComponent(searchTerm)}` : ''}`,
       usedFallback,
+      retrieval,
       historySaved: Boolean(req.user),
     });
   } catch (error) {

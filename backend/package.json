@@ -22,7 +22,10 @@
     "test:uploads": "node scripts/upload-security-audit.js",
     "test:commerce": "node scripts/role-audit.js",
     "test:ai-chat-language": "node scripts/ai-chat-language-audit.js",
-    "test:demo-data": "node scripts/demo-data-audit.js"
+    "test:demo-data": "node scripts/demo-data-audit.js",
+    "test:rag": "node scripts/rag-audit.js",
+    "embeddings:index": "node scripts/index-catalog-embeddings.js",
+    "embeddings:reindex": "node scripts/index-catalog-embeddings.js --force"
   },
   "engines": {
     "node": ">=20.0.0"
