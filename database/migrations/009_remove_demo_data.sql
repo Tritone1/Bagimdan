@@ -2,8 +2,7 @@
 -- User-created listings and accounts are intentionally outside these exact targets.
 
 DELETE FROM products
-WHERE slug LIKE 'demo-%'
-   OR slug IN (
+WHERE slug IN (
      'fresh-whole-milk',
      'homemade-butter',
      'mountain-honey',
@@ -15,6 +14,9 @@ WHERE slug LIKE 'demo-%'
      'village-yogurt',
      'pomegranate'
    );
+
+-- Do not wildcard-delete `demo-*` slugs here. They now belong to the explicit,
+-- opt-in interview dataset managed by database/seed-demo.js.
 
 DELETE FROM users
 WHERE LOWER(email) IN ('farmer@bagimdan.az', 'buyer@bagimdan.az');
